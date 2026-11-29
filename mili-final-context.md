@@ -1,6 +1,14 @@
 # MILI — authoritative final context (V4.2)
 
-> Current context: **2026-11-22**. Implementation, backend rollout, AAB-only
+> Current context: **2026-11-29**. Customer now inherits the operating system's
+> text sizing, like Vendor/Courier, and its iOS display name is **მილი**.
+> This is a source correction only: no new IPA/AAB/APK, device installation,
+> production deployment or store submission was performed for this change.
+> Existing Nov 12 iOS archives and Nov 22 Android bundles do not contain it.
+> Customer's updated source supersedes the prior latest-main snapshot below;
+> Vendor/Courier, backend and React runtime were not changed or re-audited.
+>
+> Previous release snapshot: **2026-11-22**. Implementation, backend rollout, AAB-only
 > rebuilds and all three requested Play uploads are complete.
 > Owner requested Customer wallet embedded Keepz, verified Courier X-cancel and
 > fresh retries, consistent role-labelled icons, monthly-cart Georgian text,
@@ -38,6 +46,51 @@
 > no full dependency-reproducibility or iPhone runtime acceptance is claimed.
 > Backend/React runtime and Nov 8 device-install evidence were not refreshed by
 > this operation. Historical records below remain dated, not current assertions.
+
+## 2026-11-29 — Customer system text sizing and iOS app name
+
+The owner clarified that oversized iOS text affected **Customer only**, then
+requested the same system-size inheritance as Vendor/Courier and correction of
+the visible `6amMart` app name. No global font-size reduction was applied.
+
+Customer fix is pushed to `main` at
+[`85b34295ee21f3e4f290de9c39ce983e40d161e1`](https://github.com/Ertoba/mart-app/commit/85b34295ee21f3e4f290de9c39ce983e40d161e1).
+The remote branch SHA was independently read back after the push.
+
+- [Customer app root](../customer-app/lib/main.dart) no longer inserts a
+  `MediaQuery` with `TextScaler.linear(1)`. The existing Material, SafeArea,
+  navigation and overlays remain intact. Smaller/larger system text settings
+  and live setting changes can now propagate normally on supported platforms.
+- [Customer iOS metadata](../customer-app/ios/Runner/Info.plist) sets
+  `CFBundleDisplayName`, `CFBundleName` and `FacebookDisplayName` to **მილი**.
+  Flutter's app name and Android's label were already correct. Bundle ID
+  `ge.mili.customer`, font assets/base sizes, preference keys, authentication,
+  Firebase registrations and payment callback schemes were not changed.
+- [System-size regression tests](../customer-app/test/customer_system_text_scale_test.dart)
+  cover the actual app-root source guard and the real themed Customer button's
+  inherited/rendered sizes at **0.8 / 1.0 / 1.5**, including live updates.
+  [iOS branding guards](../customer-app/test/ios_customer_branding_config_test.dart)
+  cover the three display strings and optional localized-name overrides.
+  The focused run passed **9/9** and the full Customer Flutter suite passed
+  **831/831** (`--no-pub --concurrency 2`, 2m41s), with its local log under
+  [the workspace log root](../../build-workspace/logs/customer-system-text-20261129-full-tests.log).
+  These are source/widget checks, not a boot of the complete plugin-backed app
+  or real-iPhone acceptance; remote CI completion is not asserted here.
+- Both maintained Firebase iOS and URL-scheme preflight scripts pass.
+  Main-file analysis has no errors/warnings; its existing informational
+  `flutter_web_plugins` direct-dependency notice remains outside this fix.
+
+Implementation follows the official [6amMart app-name setup](https://6ammart.app/documentation/user-application-configuration/mandatory-setup/),
+[Apple display-name guidance](https://developer.apple.com/library/archive/qa/qa1823/)
+and [Flutter system text-scaling behavior](https://api.flutter.dev/flutter/widgets/MediaQueryData/textScaler.html).
+No official private license/activation files were accessed or imported.
+
+**Device handoff remains:** a new Customer iOS IPA must be built from updated
+`main`, re-signed and installed before either change appears on the owner's
+iPhone. The existing manual Codemagic `ios-sideloadly` workflow remains available;
+it was not started here. Do not reuse an old IPA as evidence of this fix.
+No artifact version/hash/provenance record was overwritten. The earlier iOS
+push/provisioning diagnosis and App Links activation hold remain unchanged.
 
 ## 2026-11-22 — Wallet, cancellation, localization, icons and App Links release
 
