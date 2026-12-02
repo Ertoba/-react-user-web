@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "runId": "20261202-vendor-item-tax",
-  "status": "mains-pushed-vendor-aab-building-backend-deployment-choice-open",
+  "status": "mains-pushed-vendor-aab-verified-backend-deployment-choice-open",
+  "lastVerifiedAtUtc": "2026-12-02T08:14:26Z",
   "source": {
     "backendMain": "e714c364d4a12ea6b4163363711a31ab584e997e",
     "vendorMain": "4fe36146d31e876e7a0e6056c6c37191c3fb6e93",
@@ -40,6 +41,7 @@
     "registeredMigrationFiles": 407,
     "migrationLedgerRows": 408,
     "pendingMigrations": 0,
+    "sixteenImplicatedTransactionTablesReadOnlyVerifiedInnoDb": true,
     "schemaQueriesInsideReadOnlyTransaction": true,
     "fourImplicatedRuntimeFilesMatchGitBlobs": true,
     "specificOwnerItemIdentityOrDuplicateRowsAudited": false
@@ -82,8 +84,10 @@
     },
     "vendorCi": {
       "url": "https://github.com/Ertoba/vendor-app/actions/runs/46834767851",
-      "lastObservedStatus": "in_progress",
-      "completionNotYetAsserted": true
+      "lastObservedStatus": "completed",
+      "conclusion": "success",
+      "updatedAtUtc": "2026-12-02T07:52:43Z",
+      "completionNotYetAsserted": false
     }
   },
   "android": {
@@ -102,9 +106,30 @@
     "buildManifest": "artifacts/production/android/20261202-vendor-item-tax/production-build-manifest.json",
     "debugWorkRoot": "build-workspace/debug/android",
     "debugArtifactRoot": "artifacts/debug/android",
-    "status": "building",
+    "status": "verified-builds-complete",
+    "artifact": "artifacts/production/android/20261202-vendor-item-tax/mili-vendor-main-4fe3614-v41-release.aab",
+    "bytes": 87549308,
+    "sha256": "697BC84A086A8C2ADB9581E3D2B140785F826DBA3F3DDD01941598A0361EB7D2",
+    "buildCompletedAtUtc": "2026-12-02T08:11:48.1783313Z",
+    "gradleBundleReleaseSeconds": 1605.2,
+    "debuggable": false,
+    "abis": ["armeabi-v7a", "arm64-v8a", "x86_64"],
+    "signingPackageVersionAbiPrivateEntryAndDependencyLockChecksPassed": true,
+    "safeToUploadToExistingPlayApp": true,
+    "playMaximumRecheckedAfterBuild": 40,
+    "static16KbReport": "build-workspace/production/android/20261202-vendor-item-tax/vendor/verification-16kb/16kb-static-report.json",
+    "staticElfPass": true,
+    "elf64LibrariesVerified": 6,
+    "alignment": "PAGE_ALIGNMENT_16K",
+    "apkZipAlignmentVerified": false,
+    "runtime16KbTested": false,
+    "playAcceptanceVerified": false,
+    "temporarySigningHardlinkRemoved": true,
+    "localApkApksOutputCount": 0,
     "aabOnlyRequested": true,
-    "apkApksBuiltOrDeviceInstalled": false,
+    "localReleaseApkOrApksBuilt": false,
+    "deviceInstalled": false,
+    "existingRemoteQaDebugSmokeRan": true,
     "uploadedToPlay": false,
     "submittedForReviewOrPublished": false
   },

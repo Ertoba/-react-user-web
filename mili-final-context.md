@@ -5,11 +5,13 @@
 > Backend fix **e714c36** and Vendor fix **4fe3614** are pushed to their `main`
 > branches; remote SHAs were read back. Backend focused/financial verification
 > passed **112 tests / 740 assertions**, Vendor full Flutter tests **65/65**,
-> and the new exact-commit Backend CI is green. The legacy full Backend suite
+> and both exact-commit Backend/Vendor CI runs are green. The legacy full Backend suite
 > is not declared green; its unrelated failing fixtures are documented below.
-> Vendor-only AAB **41** is BUILDING from pushed main after fresh Play maximum
-> **40** and the existing upload certificate were verified. No final AAB or
-> upload/review/publication completion is claimed yet. Existing Vendor v40 is
+> Vendor-only AAB **41** is COMPLETE and independently verified from pushed main
+> (**87,549,308 bytes**, SHA-256 recorded below), after fresh Play maximum **40**
+> and the existing upload certificate were verified. Static ELF64 16KB checks
+> passed for six libraries; no APK/device/runtime-16KB acceptance is claimed.
+> No upload/review/publication was performed. Existing Vendor v40 is
 > now observed **Active**; the Nov 22 Inactive snapshot below is historical.
 > Backend production was NOT switched: last read-back live source is still
 > **d63b10a**. The owner's deployment-timing choice remains unanswered.
@@ -66,7 +68,7 @@
 ## 2026-12-02 — Official V4.2 product/tax repair and Vendor Android rebuild
 
 The [current operation record](Documentation/operations/vendor-item-tax-release-20261202.json)
-distinguishes pushed source, live production and the unfinished Android build.
+distinguishes pushed source, unchanged live production and the verified Android build.
 
 Read-only SSH diagnosed the real shared 500: `SystemTaxSetupService` was absent
 both from Git and the live runtime. Vendor item creation saved the item before
@@ -76,6 +78,8 @@ failure when existing product-tax IDs are formatted. Actual derived columns
 and tax/SEO tables exist; **407 registered migration files / zero pending**
 were checked using Laravel's registered migration paths and read-only queries.
 Four implicated runtime files exactly match the previously pushed Git blobs.
+All 16 inspected tables involved in item creation use **InnoDB**, checked
+read-only; SQLite regression tests are still not a live MySQL concurrency test.
 
 The owner explicitly requested comparison against the local original code.
 Only allowlisted business-feature entries were read in memory from the supplied
@@ -105,7 +109,10 @@ Verification: **112 Backend tests / 740 assertions** and **65 Vendor tests** pas
 The new tax fixture also passes after a preceding Laravel-backed fixture, after
 correcting its isolated paginator callbacks; the transaction fixture restores its
 environment settings. [Exact-commit Backend CI](https://github.com/Ertoba/portal-backend/actions/runs/46835590746)
-passed. Five changed PHP files have clean syntax; Vendor analysis has no errors
+passed, as did [Vendor Production QA](https://github.com/Ertoba/vendor-app/actions/runs/46834767851)
+(completed 07:52:43 UTC, including its existing remote debug smoke step; no APK
+was released/downloaded or constructed in the local AAB-only run).
+Five changed PHP files have clean syntax; Vendor analysis has no errors
 or warnings (17 pre-existing informational lints remain).
 
 The initial full Backend run was **not green** (179 tests); independent runs of
@@ -119,9 +126,24 @@ Production Android work is fixed at
 final artifacts at [the matching artifact directory](../../artifacts/production/android/20261202-vendor-item-tax/).
 Debug work/artifacts remain separately under `build-workspace/debug/android` and
 `artifacts/debug/android`. Build **4.2.0+41** uses the unchanged existing upload
-key verified against the current Vendor Play Console. Only AAB is being built;
-no APK/APKS, iOS rebuild or device installation was requested/performed here.
-The current signed-build manifest remains `running`, not a ready deliverable.
+key verified against the current Vendor Play Console. The final
+[Vendor 4.2.0+41 AAB](../../artifacts/production/android/20261202-vendor-item-tax/mili-vendor-main-4fe3614-v41-release.aab)
+is **87,549,308 bytes**, SHA-256
+`697BC84A086A8C2ADB9581E3D2B140785F826DBA3F3DDD01941598A0361EB7D2`.
+Compilation took **1605.2 seconds**; the signed-build manifest completed at
+**08:11:48 UTC**, `verified-builds-complete`, `safeToUploadAll=true`.
+Package/version, non-debuggable release, all three Flutter ABIs, unchanged upload
+certificate, dependency lock and absence of private package entries passed.
+The temporary signing hard link was removed. Both local run roots contain
+**zero APK/APKS**. No iOS rebuild or device installation was performed.
+
+The [static 16KB report](../../build-workspace/production/android/20261202-vendor-item-tax/vendor/verification-16kb/16kb-static-report.json)
+matches the final AAB hash, passes all **six ELF64 libraries**, reports
+`PAGE_ALIGNMENT_16K` packaging intent and zero RELRO overlap advisories. This
+does **not** prove generated APK ZIP alignment or real 16KB-device behavior;
+both flags remain false. Play acceptance is untested because no upload occurred.
+After-build read-only Console inspection still shows maximum **40**, Active;
+the new **41** remains a local, verified deliverable, not a published release.
 
 **Open production gate:** deployment timing was requested asynchronously but not
 answered. Backend runtime remains `/var/www/mili-current` →
