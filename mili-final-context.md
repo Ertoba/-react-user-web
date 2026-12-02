@@ -1,6 +1,29 @@
 # MILI — authoritative final context (V4.2)
 
-> Current context: **2026-12-02**. The local official V4.2 archives confirm both
+> Current work: **2026-12-02, Vendor/Customer follow-up repair IN PROGRESS**.
+> Owner additionally reported Vendor login waiting after session persistence,
+> item AI failure, Other Setup overlaps, banner/coupon duplicate creation and
+> stale lists, advertisement success shown as an error, slow conversation load,
+> English earnings text, and item category/stock anomalies. Customer follow-up
+> covers banner quality, Georgian cart/courier-tip terminology, order-action
+> overflow, rating labels and review loading. Compare allowlisted official V4.2
+> business code only; never import activation/licensing/installer/updater logic.
+> Tested Customer source is now pushed to main **5f29f10**, Vendor login/UI/
+> promotion/chat source to **7a8ebea**, and Backend stock/category/provider
+> safeguards to **d9b7a23**; all three remote main SHAs were read back. Remaining
+> Vendor item/AI and adjacent addon/category changes are still being verified.
+> This is SOURCE progress, not a deployment or new bundle. Live Backend remains
+> **e714c36**; accepted Vendor AAB remains **41 (Inactive)**.
+> The owner requests tested fixes on relevant main branches, AAB-only rebuilds
+> and Play uploads; no APK output or unrequested publication is implied.
+> AI provider logs show **Invalid authentication** with a configured key and
+> organization. Safe code handling cannot make rejected provider credentials
+> valid; credential values must never enter this context, chat or Git.
+> Inventory is under read-only diagnosis: do not reset stock or delete duplicate
+> records based on assumptions. New pending tests/device acceptance are not
+> claimed complete. The completed rollout below is a separate earlier operation.
+>
+> Completed earlier operation: **2026-12-02**. The local official V4.2 archives confirm both
 > missing TaxModule services and the upstream Backend-201/Vendor-200 mismatch.
 > Backend fix **e714c36** and Vendor fix **4fe3614** are pushed to their `main`
 > branches; remote SHAs were read back. Backend focused/financial verification
@@ -67,6 +90,70 @@
 > no full dependency-reproducibility or iPhone runtime acceptance is claimed.
 > Backend/React runtime and Nov 8 device-install evidence were not refreshed by
 > this operation. Historical records below remain dated, not current assertions.
+
+## 2026-12-02 — Vendor/Customer follow-up: source checkpoint, not a release
+
+The owner requested immediate main pushes while the final verification continues.
+The already-tested source batches are pushed and remote SHA verified:
+
+- Customer [5f29f10](https://github.com/Ertoba/mart-app/commit/5f29f106d3dc682832c6fb4b3e29e9afab4bf787):
+  correct Georgian cart/courier-bonus wording, responsive order buttons and
+  localized rating summaries, review numeric DTO/failure/retry/stale-response
+  handling, and physical-pixel decode hints for full-width store banners.
+  **61 focused tests passed**, including **39 new**; full suite/analyzer pending.
+- Vendor [7a8ebea](https://github.com/Ertoba/vendor-app/commit/7a8ebead91d9bb4fdccb8fde4034089d76228471):
+  durable login/profile before optional bounded push registration; Other Setup
+  adaptive layout and smaller wrapping video labels; 2xx banner/coupon/advert
+  create handling, localized green success, duplicate pending-tap guards and
+  immediate feedback before optional list refresh; thread-ID-first chat loading
+  and safe failed-read retry; Georgian earnings labels and month names.
+  **37 auth/layout + 25 promotion/chat/multipart focused tests passed**.
+  Multipart transport now has an abortable two-minute deadline, closes its
+  client and never auto-retries an uncertain write. An aborted connection cannot
+  undo a committed server write: the user must check the list before resubmitting.
+  Auth/header/body/provider exception details must not enter client diagnostics.
+- Backend [d9b7a23](https://github.com/Ertoba/portal-backend/commit/d9b7a2314c5019b3979a32f7e75fe0711a890317):
+  an unassigned category remains null rather than zero; legacy zero normalizes
+  to null, while positive category IDs retain tenant-scoped validation. Omitted
+  stock on an edit preserves the existing quantity; explicit stock requires a
+  nonnegative integer. AI provider authentication errors become safe domain 503,
+  not a MILI-session 401, and authenticated store context determines quotas.
+  The existing gpt-4o model and quota architecture are preserved. Focused
+  **19 tests / 120 assertions passed**; combined financial regressions pending.
+  No production deployment or credential change occurred in this follow-up.
+
+Only allowlisted business-feature entries were compared read-only with the local
+official V4.2 archives. Their 200-only clients, fixed sizing and several missing
+finally paths also exist upstream; they are not safe to copy indiscriminately.
+The AI stock/random-tax overwrite safeguards and adjacent Vendor addon/category
+contracts remain a separate pending source batch until their tests pass.
+Both Customer/Vendor QA smoke workflows now compile **AAB**, not APK, matching
+the owner's AAB-only requirement. No new AAB/APK/APKS/IPA has been produced yet.
+
+Read-only inventory evidence at **13:25:24 and 13:30:07 UTC** on live e714c36:
+SAMSUNG A41 (item 528, store 20, module 5) has stock 0, no store category and
+remains enabled/approved. One quantity-1 digital-payment order is failed/unpaid,
+but its failed/canceled/confirmed timestamps are null. Its single Keepz attempt
+has checkout-created markers, no paid marker, no handled failure or recovery
+terminal marker. In the existing official/custom checkout, initial digital
+orders already use failed/unpaid while reserving stock. This evidence is NOT
+proof of a final failed payment or a completed sale. No live quantity was reset;
+no payment, order, balance or duplicate record was changed. Releasing inventory
+blindly can oversell if a later verified payment succeeds.
+
+Official/current sold-out visibility matches: stock zero does not automatically
+disable/delete the product; configured unavailable-item "remove" hides it and
+"last" reorders it. No change to these business settings is authorized/inferred.
+Historical data repair or a durable reservation-expiry lifecycle needs an
+independently reviewed, idempotent payment-aware plan, not a blanket stock reset.
+
+AI live diagnosis remains **Invalid authentication**. A configured provider key
+and organization are present, but their values were not read/output. Valid key,
+organization/project and endpoint permissions must be checked securely in admin
+settings; code cannot make rejected provider credentials valid. See the
+[official OpenAI error guidance](https://developers.openai.com/api/docs/guides/error-codes).
+No billable AI call was made for testing. Existing image-analysis quota timing
+was not redesigned; tenant canonicalization is not a quota-concurrency redesign.
 
 ## 2026-12-02 — Official V4.2 product/tax repair and Vendor Android rebuild
 
