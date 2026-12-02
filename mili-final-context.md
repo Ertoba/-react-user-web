@@ -11,10 +11,13 @@
 > (**87,549,308 bytes**, SHA-256 recorded below), after fresh Play maximum **40**
 > and the existing upload certificate were verified. Static ELF64 16KB checks
 > passed for six libraries; no APK/device/runtime-16KB acceptance is claimed.
-> No upload/review/publication was performed. Existing Vendor v40 is
-> now observed **Active**; the Nov 22 Inactive snapshot below is historical.
-> Backend production was NOT switched: last read-back live source is still
-> **d63b10a**. The owner's deployment-timing choice remains unanswered.
+> Vendor **41 / 4.2.0 / App bundle** is now accepted in Play Console as
+> **Inactive**; v40 remains Active. No review submission or publication was
+> performed. The Nov 22 Inactive observation for v40 remains historical.
+> Backend production IS deployed to **e714c36**, switched and verified at
+> **08:32:48–08:32:57 UTC**; final soak passed **08:37:00 UTC**. All **3740**
+> declared runtime source files match Git blobs; queues are empty and workers
+> run PHP 8.3 from the new physical release. Prior **d63b10a** is preserved.
 > No migration, duplicate-product deletion, APK/APKS/device install, new IPA,
 > React runtime switch, or activation/license-file import was performed.
 >
@@ -68,7 +71,7 @@
 ## 2026-12-02 — Official V4.2 product/tax repair and Vendor Android rebuild
 
 The [current operation record](Documentation/operations/vendor-item-tax-release-20261202.json)
-distinguishes pushed source, unchanged live production and the verified Android build.
+distinguishes pushed source, deployed Backend and the uploaded Android bundle.
 
 Read-only SSH diagnosed the real shared 500: `SystemTaxSetupService` was absent
 both from Git and the live runtime. Vendor item creation saved the item before
@@ -141,16 +144,49 @@ The [static 16KB report](../../build-workspace/production/android/20261202-vendo
 matches the final AAB hash, passes all **six ELF64 libraries**, reports
 `PAGE_ALIGNMENT_16K` packaging intent and zero RELRO overlap advisories. This
 does **not** prove generated APK ZIP alignment or real 16KB-device behavior;
-both flags remain false. Play acceptance is untested because no upload occurred.
-After-build read-only Console inspection still shows maximum **40**, Active;
-the new **41** remains a local, verified deliverable, not a published release.
+both flags remain false. The static report's Play-acceptance flag remains false
+because that verifier did not upload; actual Console acceptance is recorded
+separately below.
 
-**Open production gate:** deployment timing was requested asynchronously but not
-answered. Backend runtime remains `/var/www/mili-current` →
-`/var/www/mili-release-d63b10a`; main fixes are not yet live. The reported site
-500 must not be described as repaired in production until a candidate is safely
-verified and switched. Existing partial/duplicate products were not altered.
-No Play upload, review submission or rollout was performed by this operation.
+**Play upload completed:** after explicit owner authorization, AAB **41** was
+uploaded to the correct Vendor application (`ge.mili.vendor`, developer
+`7565015607548339760`, application `4973655261640879875`). Read-back at
+**08:24:49 UTC** confirms **41 / 4.2.0 / App bundle / Inactive**. Displayed upload
+time is `Dec 2, 2026, 8:20 AM` (UI timezone not asserted). v40 remains Active.
+No review submission, publication or device update was performed.
+
+**Backend production completed:** the owner then explicitly authorized rollout.
+`/var/www/mili-current` now resolves to `/var/www/mili-release-e714c36`, exact
+pushed main. The independent candidate copied the verified **3738**-file
+baseline and overlaid exactly **three** reviewed business PHP files; all **3740**
+candidate/live source blobs match Git. Composer lock, dependencies and admin
+assets stayed unchanged; protected environment/shared storage/config-cache-off
+policy were preserved. The original activation/license archives were not
+deployed. No migrations, data restore or duplicate-product deletion occurred.
+
+Fresh root-only backup:
+`/var/backups/mili-db-prechange-20261202-item-tax-082930.sql.gz`, **1,497,772 bytes**,
+**217 tables**, mode **0600**, SHA-256
+`62259763d4f1dac9ca4fcbb47ec9a2c835bddd28aaf7a9b2f9a0b8b7190204b8`.
+Checksum/gzip/table count passed and the backup remains server-only.
+
+Actual www-data/PHP-FPM verified both new classes, six tax-helper contracts,
+the formerly failing read-only item-tax stage, existing auth routes and the
+rendered main-category AJAX fragment. The socket-only probe was outside the
+public directory and removed before switch. No real product/payment/push was
+created; a full authenticated admin page or real create-order flow is not claimed.
+The first pre-switch gate safely stopped on an incorrect standard public-storage
+assumption, before workers or live link changed. Read-only checks confirmed both
+baseline/candidate public-storage paths resolve to `/var/www/mili/storage`;
+only the scratch guard was corrected to preserve that existing mapping.
+
+Atomic switch plus graceful FPM reload and worker/Reverb restart verified at
+**08:32:57 UTC**. Final soak at **08:37:00 UTC** again passed source hashes,
+tax/cancellation-capability probes, **407/0** migrations and **0/0** jobs/failed
+jobs. `/`, `/home`, `/login/admin`, `/api/v1/config` return **200**; protected
+wallet status/cash cancellation return **401** without authentication. Both
+workers run PHP 8.3 on the new release; the old release and backup remain intact.
+See [deployment evidence](../../reports/production/20261202-item-tax-deployment.md).
 
 ## 2026-11-29 — Customer system text sizing and iOS app name
 
