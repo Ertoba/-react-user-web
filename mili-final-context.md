@@ -1,6 +1,7 @@
 # MILI — authoritative final context (V4.2)
 
-> Current work: **2026-12-02, Vendor/Customer follow-up repair IN PROGRESS**.
+> Current result: **2026-12-02, follow-up source fixes, Backend rollout and
+> requested AAB uploads COMPLETE**. Real device/provider acceptance is not claimed.
 > Owner additionally reported Vendor login waiting after session persistence,
 > item AI failure, Other Setup overlaps, banner/coupon duplicate creation and
 > stale lists, advertisement success shown as an error, slow conversation load,
@@ -14,8 +15,9 @@
 > safeguards to **d9b7a23**; all three remote main SHAs were read back. Full Flutter
 > suites passed **Vendor 155/155, Customer 870/870**; selected Backend regressions
 > passed **100 tests / 536 assertions** (three PHPUnit deprecations).
-> Vendor **42** is verified and accepted in Play as **Inactive**; Customer **59**
-> is still building from its exact pushed main. Backend **d9b7a23 IS LIVE**:
+> Vendor **42** and Customer **59** are verified and accepted in Play as
+> **Inactive**, from their exact pushed mains. No review/publication was performed.
+> Backend **d9b7a23 IS LIVE**:
 > switched **19:25:06–19:25:15 UTC**, final soak passed **19:27:26 UTC**,
 > **3741 runtime files / zero Git-blob differences**. Prior e714c36 is preserved.
 > All three exact-commit CI runs passed. Read-only recheck **18:51:03 UTC** now
@@ -23,10 +25,10 @@
 > actor is unknown. This operation did not modify the order or quantity.
 > The owner requests tested fixes on relevant main branches, AAB-only rebuilds
 > and Play uploads; no APK output or unrequested publication is implied.
-> AI provider logs show **Invalid authentication** with a configured key and
+> The last AI provider diagnostic showed **Invalid authentication**, with a key and
 > organization. Safe code handling cannot make rejected provider credentials
 > valid; credential values must never enter this context, chat or Git.
-> Inventory is under read-only diagnosis: do not reset stock or delete duplicate
+> Inventory was audited read-only: do not reset stock or delete duplicate
 > records based on assumptions. No device/runtime acceptance is claimed. The
 > completed rollout below is a separate earlier operation.
 >
@@ -98,9 +100,10 @@
 > Backend/React runtime and Nov 8 device-install evidence were not refreshed by
 > this operation. Historical records below remain dated, not current assertions.
 
-## 2026-12-02 — Vendor/Customer follow-up: source checkpoint, not a release
+## 2026-12-02 — Vendor/Customer follow-up: pushed source, live Backend and accepted AABs
 
-The owner requested immediate main pushes while the final verification continues.
+The owner requested immediate main pushes, then explicitly authorized the new
+Backend rollout. Requested source fixes, AAB-only rebuilds and both uploads are complete.
 The [follow-up operation record](Documentation/operations/vendor-customer-followup-20261202.json)
 separates source validation, live production, build completion and Play acceptance.
 The already-tested source batches are pushed and remote SHA verified:
@@ -162,11 +165,11 @@ outputs [here](../../artifacts/debug/android/). These are the only build roots;
 all remain under MILI. The saved task is `MILI: Vendor Customer AAB-only follow-up 20261202`
 in [workspace tasks](../../.vscode/tasks.json); task tools returned no invocation
 context, so the exact saved audited command was launched through the shell.
-Vendor 42 and Customer 59 exceed fresh Console maxima 41 and 58; both upload-key
+Vendor 42 and Customer 59 exceed the build-time Console maxima 41 and 58; both upload-key
 SHA256 fingerprints were copied from their actual App signing pages and matched
 the local public signing metadata. Customer58 is currently Active (a new read-only
-observation, not a publication performed here). New bundles are not yet accepted.
-Vendor42 is accepted as Inactive; Customer59 is not yet accepted or complete.
+observation, not a publication performed here). Both new bundles are now accepted
+as Inactive. Read-back: Vendor42 at **19:21:57 UTC**, Customer59 at **19:36:45 UTC**.
 No new APK/APKS/IPA was requested or produced. CLI analyze startup was interrupted
 without a result; the editor reports no errors in both application libraries.
 
@@ -206,6 +209,25 @@ passed [static16KB verification](../../build-workspace/production/android/202612
 with PAGE_ALIGNMENT_16K intent. No APK ZIP/runtime16KB acceptance is claimed.
 Console read-back explicitly shows **42 /4.2.0 /App bundle /Inactive**, after
 the upload dialog's Done action. No review submission/publication was performed.
+
+Customer [v59 AAB](../../artifacts/production/android/20261202-vendor-customer-followup/mili-customer-main-5f29f10-v59-release.aab):
+**110,191,129 bytes**, SHA256
+`E999949687F007F51C0A0BC298CDA500E2D56A3AFCDF8892389547DA03FF4DB1`.
+Package ge.mili.customer /4.2.0+59, source main5f29f10 and registered upload
+certificate matched. Eight ELF64 libraries passed
+[static16KB verification](../../build-workspace/production/android/20261202-vendor-customer-followup/customer/verification-16kb/16kb-static-report.json),
+with PAGE_ALIGNMENT_16K intent. Console read-back shows **59 /4.2.0 /App bundle
+/Inactive**, after Done; no review/publication was performed.
+
+Both bundles are non-debuggable, minSDK24 /targetSDK36 and contain armeabi-v7a,
+arm64-v8a and x86_64 release code. The
+[immutable build manifest](../../artifacts/production/android/20261202-vendor-customer-followup/production-build-manifest.json)
+completed **19:31:41 UTC** with `safeToUploadAllToExistingPlayApps=true`.
+Final artifact hashes were rechecked unchanged during upload; both temporary
+signing links are gone and new APK/APKS output count is **zero**. No new IPA or
+Courier rebuild was made. Production/debug roots above remain strictly separate.
+Play acceptance is not review approval, publication, device installation or
+runtime16KB/real-payment/real-AI acceptance.
 
 Read-only inventory evidence at **13:25:24 and 13:30:07 UTC** on live e714c36:
 SAMSUNG A41 (item 528, store 20, module 5) has stock 0, no store category and
