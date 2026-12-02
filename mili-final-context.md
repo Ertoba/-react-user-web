@@ -9,10 +9,13 @@
 > overflow, rating labels and review loading. Compare allowlisted official V4.2
 > business code only; never import activation/licensing/installer/updater logic.
 > Tested Customer source is now pushed to main **5f29f10**, Vendor login/UI/
-> promotion/chat source to **7a8ebea**, and Backend stock/category/provider
-> safeguards to **d9b7a23**; all three remote main SHAs were read back. Remaining
-> Vendor item/AI and adjacent addon/category changes are still being verified.
-> This is SOURCE progress, not a deployment or new bundle. Live Backend remains
+> promotion/chat source to **7a8ebea**, followed by Vendor item/AI and adjacent
+> addon/category fixes in **95a8af7**, and Backend stock/category/provider
+> safeguards to **d9b7a23**; all three remote main SHAs were read back. Full Flutter
+> suites passed **Vendor 155/155, Customer 870/870**; selected Backend regressions
+> passed **100 tests / 536 assertions** (three existing PHPUnit deprecations).
+> AAB-only Vendor **42** and Customer **59** build run is IN PROGRESS from these
+> exact pushed mains. This is not yet a completed bundle/upload. Live Backend remains
 > **e714c36**; accepted Vendor AAB remains **41 (Inactive)**.
 > The owner requests tested fixes on relevant main branches, AAB-only rebuilds
 > and Play uploads; no APK output or unrequested publication is implied.
@@ -100,7 +103,8 @@ The already-tested source batches are pushed and remote SHA verified:
   correct Georgian cart/courier-bonus wording, responsive order buttons and
   localized rating summaries, review numeric DTO/failure/retry/stale-response
   handling, and physical-pixel decode hints for full-width store banners.
-  **61 focused tests passed**, including **39 new**; full suite/analyzer pending.
+  **61 focused tests passed**, including **39 new**; full suite subsequently
+  passed **870/870**. No clean full CLI analyzer result is claimed.
 - Vendor [7a8ebea](https://github.com/Ertoba/vendor-app/commit/7a8ebead91d9bb4fdccb8fde4034089d76228471):
   durable login/profile before optional bounded push registration; Other Setup
   adaptive layout and smaller wrapping video labels; 2xx banner/coupon/advert
@@ -119,16 +123,37 @@ The already-tested source batches are pushed and remote SHA verified:
   nonnegative integer. AI provider authentication errors become safe domain 503,
   not a MILI-session 401, and authenticated store context determines quotas.
   The existing gpt-4o model and quota architecture are preserved. Focused
-  **19 tests / 120 assertions passed**; combined financial regressions pending.
+  **19 tests / 120 assertions passed**; the subsequent selected tax/AI/item and
+  financial regression run passed **100 tests / 536 assertions**, exit zero,
+  with three PHPUnit deprecations. This is not the legacy full Backend suite.
   No production deployment or credential change occurred in this follow-up.
 
 Only allowlisted business-feature entries were compared read-only with the local
 official V4.2 archives. Their 200-only clients, fixed sizing and several missing
 finally paths also exist upstream; they are not safe to copy indiscriminately.
 The AI stock/random-tax overwrite safeguards and adjacent Vendor addon/category
-contracts remain a separate pending source batch until their tests pass.
+contracts are now pushed in
+[95a8af7](https://github.com/Ertoba/vendor-app/commit/95a8af711ec7ff84d0829a74da8c150fbd296064),
+after the full Vendor suite passed **155/155**. Manually entered quantities and
+VAT selections are preserved; AI never invents warehouse stock or randomly
+chooses a fiscal rate. Addon/category 201 and direct/legacy resource contracts,
+pending-tap guards, finally paths and post-save list refreshes have regression
+coverage. All scoped app repositories are clean after the pushes.
 Both Customer/Vendor QA smoke workflows now compile **AAB**, not APK, matching
-the owner's AAB-only requirement. No new AAB/APK/APKS/IPA has been produced yet.
+the owner's AAB-only requirement. The AAB run started **18:39:24 UTC**:
+[production work](../../build-workspace/production/android/20261202-vendor-customer-followup/)
+and [final artifacts](../../artifacts/production/android/20261202-vendor-customer-followup/).
+Debug work remains [separate](../../build-workspace/debug/android/), with debug
+outputs [here](../../artifacts/debug/android/). These are the only build roots;
+all remain under MILI. The saved task is `MILI: Vendor Customer AAB-only follow-up 20261202`
+in [workspace tasks](../../.vscode/tasks.json); task tools returned no invocation
+context, so the exact saved audited command was launched through the shell.
+Vendor 42 and Customer 59 exceed fresh Console maxima 41 and 58; both upload-key
+SHA256 fingerprints were copied from their actual App signing pages and matched
+the local public signing metadata. Customer58 is currently Active (a new read-only
+observation, not a publication performed here). New bundles are not yet accepted.
+No new APK/APKS/IPA was requested or produced. CLI analyze startup was interrupted
+without a result; the editor reports no errors in both application libraries.
 
 Read-only inventory evidence at **13:25:24 and 13:30:07 UTC** on live e714c36:
 SAMSUNG A41 (item 528, store 20, module 5) has stock 0, no store category and
