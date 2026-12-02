@@ -13,10 +13,11 @@
 > addon/category fixes in **95a8af7**, and Backend stock/category/provider
 > safeguards to **d9b7a23**; all three remote main SHAs were read back. Full Flutter
 > suites passed **Vendor 155/155, Customer 870/870**; selected Backend regressions
-> passed **100 tests / 536 assertions** (three existing PHPUnit deprecations).
-> AAB-only Vendor **42** and Customer **59** build run is IN PROGRESS from these
-> exact pushed mains. This is not yet a completed bundle/upload. Live Backend remains
-> **e714c36**; accepted Vendor AAB remains **41 (Inactive)**.
+> passed **100 tests / 536 assertions** (three PHPUnit deprecations).
+> Vendor **42** is verified and accepted in Play as **Inactive**; Customer **59**
+> is still building from its exact pushed main. Backend **d9b7a23 IS LIVE**:
+> switched **19:25:06–19:25:15 UTC**, final soak passed **19:27:26 UTC**,
+> **3741 runtime files / zero Git-blob differences**. Prior e714c36 is preserved.
 > All three exact-commit CI runs passed. Read-only recheck **18:51:03 UTC** now
 > finds A41 canceled/unpaid and its stock restored to **1**; the cancellation
 > actor is unknown. This operation did not modify the order or quantity.
@@ -138,7 +139,8 @@ successful check, not a claim that the local interrupted command completed.
   **19 tests / 120 assertions passed**; the subsequent selected tax/AI/item and
   financial regression run passed **100 tests / 536 assertions**, exit zero,
   with three PHPUnit deprecations. This is not the legacy full Backend suite.
-  No production deployment or credential change occurred in this follow-up.
+  Production deployment subsequently completed after the owner's explicit
+  authorization; credentials were not changed. See the deployment evidence below.
 
 Only allowlisted business-feature entries were compared read-only with the local
 official V4.2 archives. Their 200-only clients, fixed sizing and several missing
@@ -164,8 +166,46 @@ Vendor 42 and Customer 59 exceed fresh Console maxima 41 and 58; both upload-key
 SHA256 fingerprints were copied from their actual App signing pages and matched
 the local public signing metadata. Customer58 is currently Active (a new read-only
 observation, not a publication performed here). New bundles are not yet accepted.
+Vendor42 is accepted as Inactive; Customer59 is not yet accepted or complete.
 No new APK/APKS/IPA was requested or produced. CLI analyze startup was interrupted
 without a result; the editor reports no errors in both application libraries.
+
+### Current Backend production and Vendor42 upload evidence
+
+The [new deployment report](../../reports/production/20261202-vendor-customer-followup-deployment.md)
+supersedes the earlier same-day item/tax rollout as the current Backend mapping.
+Exactly nine reviewed runtime paths were applied to a separate e714c36 copy;
+all **3741** declared runtime blobs match pushed main **d9b7a23**. Nine CRLF-only
+archive entries were normalized to their exact Git bytes. Dependencies, admin
+assets, config-cache-off, `.env`0640 and the installation-specific shared storage
+links were preserved. No migration, financial record or inventory edit occurred.
+
+Fresh root0600 server-only backup: **1,591,375 bytes / 217 tables**, path
+`/var/backups/mili-db-prechange-20261202-vendor-followup-191511.sql.gz`, SHA256
+`e1ff23d0069f937fd509deb5f3d3bb0d8054bf05f1e21ebc8d3b059602443465`.
+Checksum/gzip/table count passed before and after switch. Prior e714c36 remains;
+never restore the DB automatically or reverse financial code without preserving
+attempts and receipts. New queue/Reverb physical CWD and PHP8.3 were verified;
+queues **0/0**, public HTTP200 and protected wallet/cash401.
+
+Actual www-data FPM proved old tax/category contracts, category-zero normalization,
+nonnegative integer stock validation, canonical own-store AI context and localized
+safe503 rendering. The initial private diagnostic failure was an ASCII-encoded
+Georgian regex in PowerShell5's native-input pipe, not an application translation
+failure. The diagnostic uses Unicode escapes and a UTF8 wrapper; all original
+application gates subsequently passed without changing or bypassing app source.
+The probe was non-public, read-only and removed before switch. No provider call,
+real item save or authenticated full admin-page acceptance was attempted.
+
+Vendor [v42 AAB](../../artifacts/production/android/20261202-vendor-customer-followup/mili-vendor-main-95a8af7-v42-release.aab):
+**87,627,767 bytes**, SHA256
+`3746863FF76D1D79AEC94BD0D4D8DAE113806B260D729428051B709A9BD877B9`.
+Package ge.mili.vendor /4.2.0+42, matching registered upload certificate and main95a8af7,
+bundle validation/native ABIs/private-config exclusion passed. Six ELF64 libraries
+passed [static16KB verification](../../build-workspace/production/android/20261202-vendor-customer-followup/vendor/verification-16kb/16kb-static-report.json),
+with PAGE_ALIGNMENT_16K intent. No APK ZIP/runtime16KB acceptance is claimed.
+Console read-back explicitly shows **42 /4.2.0 /App bundle /Inactive**, after
+the upload dialog's Done action. No review submission/publication was performed.
 
 Read-only inventory evidence at **13:25:24 and 13:30:07 UTC** on live e714c36:
 SAMSUNG A41 (item 528, store 20, module 5) has stock 0, no store category and
