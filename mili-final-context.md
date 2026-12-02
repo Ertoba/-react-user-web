@@ -97,6 +97,8 @@
 ## 2026-12-02 — Vendor/Customer follow-up: source checkpoint, not a release
 
 The owner requested immediate main pushes while the final verification continues.
+The [follow-up operation record](Documentation/operations/vendor-customer-followup-20261202.json)
+separates source validation, live production, build completion and Play acceptance.
 The already-tested source batches are pushed and remote SHA verified:
 
 - Customer [5f29f10](https://github.com/Ertoba/mart-app/commit/5f29f106d3dc682832c6fb4b3e29e9afab4bf787):

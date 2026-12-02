@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "operation": "vendor-customer-followup-20261202",
+  "status": "source-pushed-aab-build-running",
+  "source": {
+    "vendor": "95a8af711ec7ff84d0829a74da8c150fbd296064",
+    "customer": "5f29f106d3dc682832c6fb4b3e29e9afab4bf787",
+    "backend": "d9b7a2314c5019b3979a32f7e75fe0711a890317",
+    "remoteMainReadBackVerified": true
+  },
+  "verification": {
+    "vendorFullFlutterTests": 155,
+    "customerFullFlutterTests": 870,
+    "backendSelectedRegressionTests": 100,
+    "backendAssertions": 536,
+    "backendPhpunitDeprecations": 3,
+    "legacyBackendFullSuiteDeclaredGreen": false,
+    "editorApplicationLibraryErrors": 0,
+    "fullCliAnalyzerCompleted": false,
+    "customerExactCommitCi": "https://github.com/Ertoba/mart-app/actions/runs/46893916618",
+    "customerExactCommitCiResult": "success",
+    "vendorBackendExactCommitCiResult": "not-verified"
+  },
+  "android": {
+    "runId": "20261202-vendor-customer-followup",
+    "startedAtUtc": "2026-12-02T18:39:24.6296457Z",
+    "status": "running",
+    "productionWorkRoot": "build-workspace/production/android/20261202-vendor-customer-followup",
+    "productionArtifactRoot": "artifacts/production/android/20261202-vendor-customer-followup",
+    "debugWorkRoot": "build-workspace/debug/android",
+    "debugArtifactRoot": "artifacts/debug/android",
+    "allRootsInsideMili": true,
+    "components": ["vendor", "customer"],
+    "unchangedCourierRebuildRequestedByThisFix": false,
+    "plannedVersionCodes": {"vendor": 42, "customer": 59},
+    "confirmedPlayMaximumVersionCodes": {"vendor": 41, "customer": 58},
+    "uploadCertificatesComparedWithActualPlayAppSigningPages": true,
+    "vendorUploadCertificateSha256": "FB2E46955EEAC16F51B3E171138F4E34DEDF2B00B659B9271D970B88ACA64169",
+    "customerUploadCertificateSha256": "FEB2A59267A90F789D8E97C548BB2A70F97F3E150CEB748B7356D365EAF494EB",
+    "aabOnly": true,
+    "newApkApksOrIpaProduced": false,
+    "newBundlesUploaded": false,
+    "reviewSubmissionOrPublicationPerformed": false,
+    "static16KbVerified": false,
+    "runtime16KbTested": false
+  },
+  "production": {
+    "backendLiveSha": "e714c364d4a12ea6b4163363711a31ab584e997e",
+    "newBackendDeployed": false,
+    "newBackendDeploymentChoiceRequested": true,
+    "reactRuntimeChanged": false,
+    "migrationExecuted": false,
+    "actualStockOrPaymentRecordsChanged": false
+  },
+  "inventoryEvidence": {
+    "readOnly": true,
+    "observedAtUtc": ["2026-12-02T13:25:24Z", "2026-12-02T13:30:07Z"],
+    "itemId": 528,
+    "itemName": "SAMSUNG A41",
+    "stock": 0,
+    "relatedOrderQuantity": 1,
+    "orderStatus": "failed",
+    "paymentStatus": "unpaid",
+    "terminalFailedOrCanceledTimestampPresent": false,
+    "keepzCheckoutCreated": true,
+    "keepzPaidOrTerminalFailureMarkerPresent": false,
+    "interpretation": "Existing checkout initially reserves stock in failed/unpaid state; this is not proof of a terminal payment failure or a sale.",
+    "stockResetPerformed": false,
+    "officialSoldOutVisibilityBehaviorChanged": false
+  },
+  "ai": {
+    "providerLiveDiagnosis": "Invalid authentication",
+    "credentialValuesReadOrDisclosed": false,
+    "credentialRepairCompleted": false,
+    "billableProviderTestPerformed": false,
+    "modelChanged": false,
+    "model": "gpt-4o",
+    "imageQuotaTimingRedesigned": false,
+    "manualInventoryAndVatPreserved": true
+  },
+  "protectedOfficialSourceImported": false,
+  "deviceAcceptancePerformed": false
+}
