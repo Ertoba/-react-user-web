@@ -1,6 +1,22 @@
 # MILI — authoritative final context (V4.2)
 
-> Current context: **2026-11-29**. Customer now inherits the operating system's
+> Current context: **2026-12-02**. The local official V4.2 archives confirm both
+> missing TaxModule services and the upstream Backend-201/Vendor-200 mismatch.
+> Backend fix **e714c36** and Vendor fix **4fe3614** are pushed to their `main`
+> branches; remote SHAs were read back. Backend focused/financial verification
+> passed **112 tests / 740 assertions**, Vendor full Flutter tests **65/65**,
+> and the new exact-commit Backend CI is green. The legacy full Backend suite
+> is not declared green; its unrelated failing fixtures are documented below.
+> Vendor-only AAB **41** is BUILDING from pushed main after fresh Play maximum
+> **40** and the existing upload certificate were verified. No final AAB or
+> upload/review/publication completion is claimed yet. Existing Vendor v40 is
+> now observed **Active**; the Nov 22 Inactive snapshot below is historical.
+> Backend production was NOT switched: last read-back live source is still
+> **d63b10a**. The owner's deployment-timing choice remains unanswered.
+> No migration, duplicate-product deletion, APK/APKS/device install, new IPA,
+> React runtime switch, or activation/license-file import was performed.
+>
+> Previous source snapshot: **2026-11-29**. Customer now inherits the operating system's
 > text sizing, like Vendor/Courier, and its iOS display name is **მილი**.
 > This is a source correction only: no new IPA/AAB/APK, device installation,
 > production deployment or store submission was performed for this change.
@@ -46,6 +62,73 @@
 > no full dependency-reproducibility or iPhone runtime acceptance is claimed.
 > Backend/React runtime and Nov 8 device-install evidence were not refreshed by
 > this operation. Historical records below remain dated, not current assertions.
+
+## 2026-12-02 — Official V4.2 product/tax repair and Vendor Android rebuild
+
+The [current operation record](Documentation/operations/vendor-item-tax-release-20261202.json)
+distinguishes pushed source, live production and the unfinished Android build.
+
+Read-only SSH diagnosed the real shared 500: `SystemTaxSetupService` was absent
+both from Git and the live runtime. Vendor item creation saved the item before
+resolving this missing class; the admin main-category page resolves the same
+class before querying category counts. `TaxService` was also absent, a latent
+failure when existing product-tax IDs are formatted. Actual derived columns
+and tax/SEO tables exist; **407 registered migration files / zero pending**
+were checked using Laravel's registered migration paths and read-only queries.
+Four implicated runtime files exactly match the previously pushed Git blobs.
+
+The owner explicitly requested comparison against the local original code.
+Only allowlisted business-feature entries were read in memory from the supplied
+main/Vendor V4.2 ZIPs. Both missing services exist in the official Backend.
+Their complete feature API, active/default/payer/country semantics, included-tax
+guard, pagination and ID-keyed historical rate lookup were restored; no license,
+activation, purchase-code, installer or updater file was opened/exported/imported.
+The original Backend also returns **201** normally / **200** for admin approval,
+while original Vendor checks only 200. The fix preserves Backend's official
+contract and uses the existing Vendor `ApiClient.isSuccessCode()` for 2xx.
+
+- Backend [main e714c36](https://github.com/Ertoba/portal-backend/commit/e714c364d4a12ea6b4163363711a31ab584e997e):
+  [tax setup service](../backend-admin/Modules/TaxModule/Services/SystemTaxSetupService.php),
+  [tax lookup service](../backend-admin/Modules/TaxModule/Services/TaxService.php),
+  and a single transaction around [the existing create workflow](../backend-admin/app/Services/Item/ItemService.php).
+  Thrown post-insert failures roll back the item, related DB rows and subscription
+  mutation. Returned status/guard behavior is unchanged. File uploads are external
+  side effects, not transactionally rolled back or deleted by this repair.
+- Vendor [main 4fe3614](https://github.com/Ertoba/vendor-app/commit/4fe36146d31e876e7a0e6056c6c37191c3fb6e93):
+  success-only navigation/refresh for 2xx, safe message fallback, finally-reset
+  loading and duplicate-pending-submit guard. Transient category fetch failures
+  no longer disable the feature: submission retries and fails closed until the
+  category state is known. A selected category ID is not silently dropped by
+  cache flags. Backend required-category and ownership validation are unchanged.
+
+Verification: **112 Backend tests / 740 assertions** and **65 Vendor tests** pass.
+The new tax fixture also passes after a preceding Laravel-backed fixture, after
+correcting its isolated paginator callbacks; the transaction fixture restores its
+environment settings. [Exact-commit Backend CI](https://github.com/Ertoba/portal-backend/actions/runs/46835590746)
+passed. Five changed PHP files have clean syntax; Vendor analysis has no errors
+or warnings (17 pre-existing informational lints remain).
+
+The initial full Backend run was **not green** (179 tests); independent runs of
+unchanged legacy tests reproduce 36 missing-`business_settings` fixture errors
+and three verified-seller expectation failures without executing either new
+fixture. No production schema defect is inferred from SQLite fixture failures,
+and no unrelated runtime fix or migration was introduced to hide them.
+
+Production Android work is fixed at
+[the dated Vendor-only run](../../build-workspace/production/android/20261202-vendor-item-tax/),
+final artifacts at [the matching artifact directory](../../artifacts/production/android/20261202-vendor-item-tax/).
+Debug work/artifacts remain separately under `build-workspace/debug/android` and
+`artifacts/debug/android`. Build **4.2.0+41** uses the unchanged existing upload
+key verified against the current Vendor Play Console. Only AAB is being built;
+no APK/APKS, iOS rebuild or device installation was requested/performed here.
+The current signed-build manifest remains `running`, not a ready deliverable.
+
+**Open production gate:** deployment timing was requested asynchronously but not
+answered. Backend runtime remains `/var/www/mili-current` →
+`/var/www/mili-release-d63b10a`; main fixes are not yet live. The reported site
+500 must not be described as repaired in production until a candidate is safely
+verified and switched. Existing partial/duplicate products were not altered.
+No Play upload, review submission or rollout was performed by this operation.
 
 ## 2026-11-29 — Customer system text sizing and iOS app name
 

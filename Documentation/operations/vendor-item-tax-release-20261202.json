@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261202-vendor-item-tax",
+  "status": "mains-pushed-vendor-aab-building-backend-deployment-choice-open",
+  "source": {
+    "backendMain": "e714c364d4a12ea6b4163363711a31ab584e997e",
+    "vendorMain": "4fe36146d31e876e7a0e6056c6c37191c3fb6e93",
+    "remoteMainShasReadBack": true
+  },
+  "officialComparison": {
+    "performed": true,
+    "inputArchives": [
+      "6ammart main private license V4.2.zip",
+      "vendor app private license V4.2.zip"
+    ],
+    "backendNestedArchive": "Admin panel new install V4.2.zip",
+    "mode": "read-only-allowlisted-business-feature-entries-in-memory",
+    "backendFeatureEntries": [
+      "Modules/TaxModule/Services/SystemTaxSetupService.php",
+      "Modules/TaxModule/Services/TaxService.php",
+      "app/CentralLogics/Helpers.php:getTaxSystemType only",
+      "app/Services/Item/ItemService.php:createForStore snippets only",
+      "app/Http/Requests/Vendor/Item/ItemFormRequest.php:category validation snippets only",
+      "app/Http/Controllers/Api/V1/Vendor/Item/ItemController.php"
+    ],
+    "vendorFeatureEntry": "Vendor app/lib/features/store/controllers/store_controller.dart:addItem snippets only",
+    "activationLicensePurchaseInstallerFilesOpenedOrImported": false,
+    "officialTaxServicesPresentButMissingFromPreviousMiliMain": true,
+    "http201BackendVsHttp200OnlyVendorMismatchAlsoExistsInOfficialV42": true
+  },
+  "diagnosis": {
+    "observedAtUtc": "2026-12-02T07:06:37Z",
+    "liveRelease": "/var/www/mili-release-d63b10a",
+    "liveCommit": "d63b10a234e4ff2a68cf64e5de5e1528e5ee2660",
+    "december1LogsConfirmSameMissingTaxSetupClassForItemCreateAndAdminCategory": true,
+    "missingTaxSetupClassAndFileConfirmed": true,
+    "missingTaxLookupClassAndFileConfirmed": true,
+    "itemDerivedColumnsPresent": ["top_category_id", "zone_id"],
+    "tablesPresent": ["items", "system_tax_setups", "item_seo_data"],
+    "registeredMigrationFiles": 407,
+    "migrationLedgerRows": 408,
+    "pendingMigrations": 0,
+    "schemaQueriesInsideReadOnlyTransaction": true,
+    "fourImplicatedRuntimeFilesMatchGitBlobs": true,
+    "specificOwnerItemIdentityOrDuplicateRowsAudited": false
+  },
+  "fixes": {
+    "officialTaxServiceApisRestored": true,
+    "taxIncludedPayerDefaultAndHistoricalIdBehaviorPreserved": true,
+    "vendorCreateDatabaseWritesTransactional": true,
+    "exceptionsPropagateAndDatabaseWritesRollback": true,
+    "uploadedFilesNotClaimedTransactionalOrDeleted": true,
+    "normalCreation201AndApproval200Preserved": true,
+    "vendorAccepts2xxAndResetsLoadingInFinally": true,
+    "duplicatePendingSubmitBlocked": true,
+    "transientCategoryFetchCannotSilentlyDisableRequiredCategory": true,
+    "selectedStoreCategoryIdNotDroppedByCacheFlags": true,
+    "serverCategoryOwnershipValidationUnchanged": true,
+    "returned422SubscriptionGuardBehaviorPreserved": true
+  },
+  "verification": {
+    "backendFocusedAndFinancialTestsPassed": 112,
+    "backendAssertionsPassed": 740,
+    "backendNewTaxTestsPassed": 19,
+    "backendNewTransactionTestsPassed": 4,
+    "backendInitialFullSuiteNotGreen": true,
+    "backendInitialFullSuiteTests": 179,
+    "initialNewPaginatorFixtureOrderIssueFixedAndRetested": true,
+    "legacyMapFixture36ErrorsAndVerifiedSeller3FailuresReproducedWithoutNewFixtures": true,
+    "legacyFullSuiteDeclaredGreen": false,
+    "existingPhpunitXmlDeprecationRemains": true,
+    "vendorFullFlutterTestsPassed": 65,
+    "vendorNewRegressionTestsPassed": 14,
+    "vendorFocusedAnalyzerErrors": 0,
+    "vendorFocusedAnalyzerWarnings": 0,
+    "vendorExistingInformationalLints": 17,
+    "changedPhpSyntaxChecksPassed": true,
+    "backendCi": {
+      "url": "https://github.com/Ertoba/portal-backend/actions/runs/46835590746",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "vendorCi": {
+      "url": "https://github.com/Ertoba/vendor-app/actions/runs/46834767851",
+      "lastObservedStatus": "in_progress",
+      "completionNotYetAsserted": true
+    }
+  },
+  "android": {
+    "component": "vendor",
+    "applicationId": "ge.mili.vendor",
+    "versionName": "4.2.0",
+    "plannedVersionCode": 41,
+    "freshPlayMaximum": 40,
+    "playMaximumObservedOn": "2026-12-02",
+    "existingVersion40ObservedActive": true,
+    "uploadKeySha256": "FB:2E:46:95:5E:EA:C1:6F:51:B3:E1:71:13:8F:4E:34:DE:DF:2B:00:B6:59:B9:27:1D:97:0B:88:AC:A6:41:69",
+    "uploadKeyReadOnlyConsoleVerificationUtc": "2026-12-02T07:29:38Z",
+    "existingUploadKeyReusedNoReset": true,
+    "workRoot": "build-workspace/production/android/20261202-vendor-item-tax",
+    "artifactRoot": "artifacts/production/android/20261202-vendor-item-tax",
+    "buildManifest": "artifacts/production/android/20261202-vendor-item-tax/production-build-manifest.json",
+    "debugWorkRoot": "build-workspace/debug/android",
+    "debugArtifactRoot": "artifacts/debug/android",
+    "status": "building",
+    "aabOnlyRequested": true,
+    "apkApksBuiltOrDeviceInstalled": false,
+    "uploadedToPlay": false,
+    "submittedForReviewOrPublished": false
+  },
+  "production": {
+    "ownerDeploymentTimingAnswerReceived": false,
+    "backendDeployedByThisOperation": false,
+    "stillLastVerifiedLiveCommit": "d63b10a234e4ff2a68cf64e5de5e1528e5ee2660",
+    "migrationsExecuted": false,
+    "databaseRestoredOrDuplicateProductsDeleted": false,
+    "realItemCreatedPaymentOrNotificationTriggered": false,
+    "reactRuntimeChanged": false,
+    "customerOrCourierSourceChanged": false,
+    "newIpaBuilt": false
+  }
+}
