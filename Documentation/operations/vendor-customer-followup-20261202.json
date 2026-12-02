@@ -19,7 +19,9 @@
     "fullCliAnalyzerCompleted": false,
     "customerExactCommitCi": "https://github.com/Ertoba/mart-app/actions/runs/46893916618",
     "customerExactCommitCiResult": "success",
-    "vendorBackendExactCommitCiResult": "not-verified"
+    "vendorExactCommitCi": "https://github.com/Ertoba/vendor-app/actions/runs/46941038761",
+    "backendExactCommitCi": "https://github.com/Ertoba/portal-backend/actions/runs/46940783812",
+    "vendorBackendExactCommitCiResult": "success"
   },
   "android": {
     "runId": "20261202-vendor-customer-followup",
@@ -57,14 +59,20 @@
     "observedAtUtc": ["2026-12-02T13:25:24Z", "2026-12-02T13:30:07Z"],
     "itemId": 528,
     "itemName": "SAMSUNG A41",
-    "stock": 0,
+    "initialStock": 0,
     "relatedOrderQuantity": 1,
-    "orderStatus": "failed",
+    "initialOrderStatus": "failed",
     "paymentStatus": "unpaid",
     "terminalFailedOrCanceledTimestampPresent": false,
     "keepzCheckoutCreated": true,
     "keepzPaidOrTerminalFailureMarkerPresent": false,
     "interpretation": "Existing checkout initially reserves stock in failed/unpaid state; this is not proof of a terminal payment failure or a sale.",
+    "latestObservedAtUtc": "2026-12-02T18:51:03Z",
+    "currentStock": 1,
+    "currentOrderStatus": "canceled",
+    "currentCanceledTimestamp": "2026-12-02 22:26:30",
+    "cancellationActorDetermined": false,
+    "restorationPerformedByThisOperation": false,
     "stockResetPerformed": false,
     "officialSoldOutVisibilityBehaviorChanged": false
   },

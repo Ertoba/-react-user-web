@@ -17,14 +17,17 @@
 > AAB-only Vendor **42** and Customer **59** build run is IN PROGRESS from these
 > exact pushed mains. This is not yet a completed bundle/upload. Live Backend remains
 > **e714c36**; accepted Vendor AAB remains **41 (Inactive)**.
+> All three exact-commit CI runs passed. Read-only recheck **18:51:03 UTC** now
+> finds A41 canceled/unpaid and its stock restored to **1**; the cancellation
+> actor is unknown. This operation did not modify the order or quantity.
 > The owner requests tested fixes on relevant main branches, AAB-only rebuilds
 > and Play uploads; no APK output or unrequested publication is implied.
 > AI provider logs show **Invalid authentication** with a configured key and
 > organization. Safe code handling cannot make rejected provider credentials
 > valid; credential values must never enter this context, chat or Git.
 > Inventory is under read-only diagnosis: do not reset stock or delete duplicate
-> records based on assumptions. New pending tests/device acceptance are not
-> claimed complete. The completed rollout below is a separate earlier operation.
+> records based on assumptions. No device/runtime acceptance is claimed. The
+> completed rollout below is a separate earlier operation.
 >
 > Completed earlier operation: **2026-12-02**. The local official V4.2 archives confirm both
 > missing TaxModule services and the upstream Backend-201/Vendor-200 mismatch.
@@ -101,6 +104,13 @@ The [follow-up operation record](Documentation/operations/vendor-customer-follow
 separates source validation, live production, build completion and Play acceptance.
 The already-tested source batches are pushed and remote SHA verified:
 
+Exact-commit CI is also green for
+[Customer](https://github.com/Ertoba/mart-app/actions/runs/46893916618),
+[Vendor](https://github.com/Ertoba/vendor-app/actions/runs/46941038761) and
+[Backend](https://github.com/Ertoba/portal-backend/actions/runs/46940783812).
+The local CLI analyzer attempt below did not finish; CI validation is a separate
+successful check, not a claim that the local interrupted command completed.
+
 - Customer [5f29f10](https://github.com/Ertoba/mart-app/commit/5f29f106d3dc682832c6fb4b3e29e9afab4bf787):
   correct Georgian cart/courier-bonus wording, responsive order buttons and
   localized rating summaries, review numeric DTO/failure/retry/stale-response
@@ -167,6 +177,15 @@ orders already use failed/unpaid while reserving stock. This evidence is NOT
 proof of a final failed payment or a completed sale. No live quantity was reset;
 no payment, order, balance or duplicate record was changed. Releasing inventory
 blindly can oversell if a later verified payment succeeds.
+
+**Latest read-only recheck: 18:51:01–18:51:03 UTC.** The same order is now
+canceled/unpaid, with a canceled timestamp of `2026-12-02 22:26:30` (application
+timestamp), and A41 stock is **1**, updated at the same application timestamp.
+The checkout attempt remains unpaid. This supersedes stock zero as the current
+inventory observation, while retaining the earlier reservation evidence above.
+The cancellation actor was not determined; this operation did not cancel the
+order, reset stock or alter payment data. The observed normal cancellation path
+has returned availability, so no manual inventory repair is necessary for A41.
 
 Official/current sold-out visibility matches: stock zero does not automatically
 disable/delete the product; configured unavailable-item "remove" hides it and
