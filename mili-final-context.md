@@ -1,6 +1,36 @@
 # MILI — authoritative final context (V4.2)
 
-> Current result: **2026-12-02, follow-up source fixes, Backend rollout and
+> Current catalog result: **2026-12-03, electronics catalog additions COMPLETE**.
+> Owner authorized category/subcategory additions only in **ტექნიკა / ecommerce /
+> module 5**, and then explicitly approved technical attributes in the shared
+> dictionary. Committed at **05:37:04 UTC**; independent read-only verification
+> passed **05:37:59 UTC**. Added **2 main categories + 13 subcategories**, IDs
+> **1069–1083**, all active in module 5; electronics totals are now **16 main /
+> 78 subcategories**. Added shared attributes **20 შიდა მეხსიერება** and
+> **21 ოპერატიული მეხსიერება (RAM)**; existing **8 ფერი** is reused, not duplicated.
+> Existing units **5 ცალი / 12 კომპლექტი / 13 მეტრი** already suffice: no new unit.
+> New names have verified **ka/en/ru** translations. The two new main categories
+> own independent WEBP copies of category 922's existing computer icon; source
+> bytes are unchanged, both image URLs return **200 image/webp**. No new bespoke
+> artwork was generated. No old category/translation/unit/attribute, product,
+> stock, brand, store-category, or tax row was changed by this transaction.
+> Shared attributes remain visible in the common dictionary and are NOT assigned
+> automatically to any product; this is not a new module/category-scoping feature.
+> The current customer API hides empty categories until qualifying live products
+> exist; that pre-existing behavior was preserved. Category API checks returned
+> **200** for ka/en/ru (zone 1), with the newly empty categories omitted as expected.
+> No application-runtime source, deployment, migration, rebuild or store upload
+> was required/performed for this data operation. Backend remains **d9b7a23**;
+> the latest Android upload observations below remain dated Dec 2, not re-audited.
+> Fresh private server backup: **20261203-electronics-catalog-053607**, **217
+> tables / 1,616,574 bytes**, gzip/hash/mode verified. Full IDs, backup hash and
+> scope: [catalog operation record](Documentation/operations/catalog-electronics-20261203.json).
+> The reviewed [operation script](Documentation/operations/catalog-electronics-20261203.php)
+> defaults to read-only `plan`; do not rerun `apply` without new authorization and
+> a new backup. Local execution evidence is under
+> `build-workspace/production/catalog/20261203-electronics/`, inside MILI.
+>
+> Latest application-release result: **2026-12-02, follow-up source fixes, Backend rollout and
 > requested AAB uploads COMPLETE**. Real device/provider acceptance is not claimed.
 > Owner additionally reported Vendor login waiting after session persistence,
 > item AI failure, Other Setup overlaps, banner/coupon duplicate creation and
