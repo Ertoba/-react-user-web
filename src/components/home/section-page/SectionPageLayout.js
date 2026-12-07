@@ -18,6 +18,7 @@ import NewStoreCardSkeleton from "components/Shimmer/NewStoreCardSkeleton";
 import CustomPageBreadCrumb from "components/common/CustomPageBreadCrumb";
 import SliderSectionHeader from "components/common/SliderSectionHeader";
 import FoodSearchFilterDrawer from "components/home/search/FoodSearchFilterDrawer";
+import ResultLoadBoundary from "./ResultLoadBoundary";
 import ModuleSearchBanner from "components/home/module-wise-components/shared/ModuleSearchBanner";
 import SectionSearchBar from "components/home/module-wise-components/shared/SectionSearchBar";
 import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
@@ -395,6 +396,10 @@ const SectionPageLayout = ({
   stores = [],
   itemsLoading = false,
   storesLoading = false,
+  itemsError = false,
+  storesError = false,
+  retryItems,
+  retryStores,
   itemsFetchingNext = false,
   storesFetchingNext = false,
   itemsHasNext = false,
@@ -415,7 +420,7 @@ const SectionPageLayout = ({
   const [appliedFilterCount, setAppliedFilterCount] = useState(0);
   const [filterParams, setFilterParams] = useState({});
   const [mobileSearch, setMobileSearch] = useState(
-    typeof router.query.q === "string" ? router.query.q : "",
+    typeof router.query.q === "string" ? router.query.q : ""
   );
 
   const commitMobileSearch = (val) => {
@@ -628,41 +633,65 @@ const SectionPageLayout = ({
       <Stack spacing={3} sx={{ pb: 4 }}>
         {activeTab === TAB_ALL && (
           <>
-            <ItemsSlider
+            <ResultLoadBoundary
+              isError={itemsError}
+              isLoading={itemsLoading}
+              onRetry={retryItems}
+            >
+              <ItemsSlider
+                items={items}
+                isLoading={itemsLoading}
+                label={itemsLabel}
+                t={t}
+              />
+            </ResultLoadBoundary>
+            <ResultLoadBoundary
+              isError={storesError}
+              isLoading={storesLoading}
+              onRetry={retryStores}
+            >
+              <StoresSlider
+                stores={stores}
+                isLoading={storesLoading}
+                label={storesLabel}
+                t={t}
+              />
+            </ResultLoadBoundary>
+          </>
+        )}
+        {activeTab === TAB_ITEMS && (
+          <ResultLoadBoundary
+            isError={itemsError}
+            isLoading={itemsLoading}
+            onRetry={retryItems}
+          >
+            <ItemsGrid
               items={items}
               isLoading={itemsLoading}
               label={itemsLabel}
               t={t}
+              fetchNextPage={fetchNextItems}
+              isFetchingNextPage={itemsFetchingNext}
+              hasNextPage={itemsHasNext}
             />
-            <StoresSlider
+          </ResultLoadBoundary>
+        )}
+        {activeTab === TAB_STORES && (
+          <ResultLoadBoundary
+            isError={storesError}
+            isLoading={storesLoading}
+            onRetry={retryStores}
+          >
+            <StoresGrid
               stores={stores}
               isLoading={storesLoading}
               label={storesLabel}
               t={t}
+              fetchNextPage={fetchNextStores}
+              isFetchingNextPage={storesFetchingNext}
+              hasNextPage={storesHasNext}
             />
-          </>
-        )}
-        {activeTab === TAB_ITEMS && (
-          <ItemsGrid
-            items={items}
-            isLoading={itemsLoading}
-            label={itemsLabel}
-            t={t}
-            fetchNextPage={fetchNextItems}
-            isFetchingNextPage={itemsFetchingNext}
-            hasNextPage={itemsHasNext}
-          />
-        )}
-        {activeTab === TAB_STORES && (
-          <StoresGrid
-            stores={stores}
-            isLoading={storesLoading}
-            label={storesLabel}
-            t={t}
-            fetchNextPage={fetchNextStores}
-            isFetchingNextPage={storesFetchingNext}
-            hasNextPage={storesHasNext}
-          />
+          </ResultLoadBoundary>
         )}
       </Stack>
 

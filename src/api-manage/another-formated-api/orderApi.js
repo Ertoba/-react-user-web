@@ -23,8 +23,8 @@ const unwrap = (request) =>
   });
 
 export const OrderApi = {
-  placeOrder: (formData) => {
-    return unwrap(MainApi.post("/api/v1/customer/order/place", formData));
+  placeOrder: (formData, config) => {
+    return unwrap(MainApi.post("/api/v1/customer/order/place", formData, config));
   },
   prescriptionPlaceOrder: (orderData) => {
     const {

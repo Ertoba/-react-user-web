@@ -22,6 +22,7 @@ import NewStoreCardSkeleton from "components/Shimmer/NewStoreCardSkeleton";
 import SliderSectionHeader from "components/common/SliderSectionHeader";
 import CustomPageBreadCrumb from "components/common/CustomPageBreadCrumb";
 import { CustomBoxFullWidth } from "styled-components/CustomStyles.style";
+import ResultLoadBoundary from "./ResultLoadBoundary";
 
 // ─── Tab values ────────────────────────────────────────────────────────────
 const TAB_ALL = "all";
@@ -131,6 +132,10 @@ const AllResult = ({
   storesLabel,
   itemsLoading,
   storesLoading,
+  itemsError,
+  storesError,
+  retryItems,
+  retryStores,
   showItems,
   showStores,
   theme,
@@ -151,12 +156,30 @@ const AllResult = ({
     swipeToSlide: true,
     arrows: false,
     responsive: [
-      { breakpoint: 1450, settings: { slidesToShow: 5, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 1024, settings: { slidesToShow: 4, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 760, settings: { slidesToShow: 3, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 480, settings: { slidesToShow: 2.6, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 400, settings: { slidesToShow: 2.2, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 340, settings: { slidesToShow: 2, slidesToScroll: 1 , swipeToSlide: true} },
+      {
+        breakpoint: 1450,
+        settings: { slidesToShow: 5, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 1024,
+        settings: { slidesToShow: 4, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 760,
+        settings: { slidesToShow: 3, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 480,
+        settings: { slidesToShow: 2.6, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 400,
+        settings: { slidesToShow: 2.2, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 340,
+        settings: { slidesToShow: 2, slidesToScroll: 1, swipeToSlide: true },
+      },
     ],
   };
 
@@ -169,10 +192,22 @@ const AllResult = ({
     swipeToSlide: true,
     arrows: false,
     responsive: [
-      { breakpoint: 1024, settings: { slidesToShow: 2, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 600, settings: { slidesToShow: 1.5, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 480, settings: { slidesToShow: 1.1, slidesToScroll: 2 , swipeToSlide: true} },
-      { breakpoint: 400, settings: { slidesToShow: 1, slidesToScroll: 1 , swipeToSlide: true} },
+      {
+        breakpoint: 1024,
+        settings: { slidesToShow: 2, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 600,
+        settings: { slidesToShow: 1.5, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 480,
+        settings: { slidesToShow: 1.1, slidesToScroll: 2, swipeToSlide: true },
+      },
+      {
+        breakpoint: 400,
+        settings: { slidesToShow: 1, slidesToScroll: 1, swipeToSlide: true },
+      },
     ],
   };
 
@@ -194,33 +229,39 @@ const AllResult = ({
             slidesToShow={5}
             heading={<SectionTitle>{itemsLabel}</SectionTitle>}
           />
-          <SliderWrapper>
-            {itemsLoading ? (
-              <Slider {...itemsSettings}>
-                {[...Array(5)].map((_, i) => (
-                  <ProductCardSimmer key={i} cardWidth={{ xs: "140px" }} />
-                ))}
-              </Slider>
-            ) : items.length > 0 ? (
-              <Slider
-                {...itemsSettings}
-                ref={itemsSliderRef}
-                afterChange={(i) => setItemsCurrentSlide(i)}
-              >
-                {items.map((item) => (
-                  <div key={item?.id}>
-                    <NewProductCard
-                      variant="vertical"
-                      item={item}
-                      cardWidth={isSmall ? "140px" : undefined}
-                    />
-                  </div>
-                ))}
-              </Slider>
-            ) : (
-              <SearchEmptyState label="No results found" />
-            )}
-          </SliderWrapper>
+          <ResultLoadBoundary
+            isError={itemsError}
+            isLoading={itemsLoading}
+            onRetry={retryItems}
+          >
+            <SliderWrapper>
+              {itemsLoading ? (
+                <Slider {...itemsSettings}>
+                  {[...Array(5)].map((_, i) => (
+                    <ProductCardSimmer key={i} cardWidth={{ xs: "140px" }} />
+                  ))}
+                </Slider>
+              ) : items.length > 0 ? (
+                <Slider
+                  {...itemsSettings}
+                  ref={itemsSliderRef}
+                  afterChange={(i) => setItemsCurrentSlide(i)}
+                >
+                  {items.map((item) => (
+                    <div key={item?.id}>
+                      <NewProductCard
+                        variant="vertical"
+                        item={item}
+                        cardWidth={isSmall ? "140px" : undefined}
+                      />
+                    </div>
+                  ))}
+                </Slider>
+              ) : (
+                <SearchEmptyState label="No results found" />
+              )}
+            </SliderWrapper>
+          </ResultLoadBoundary>
         </Stack>
       )}
 
@@ -240,35 +281,41 @@ const AllResult = ({
             slidesToShow={2.8}
             heading={<SectionTitle>{storesLabel}</SectionTitle>}
           />
-          <SliderWrapper>
-            {storesLoading ? (
-              <Slider {...storesSettings}>
-                {[...Array(3)].map((_, i) => (
-                  <Box key={i} sx={{ pr: "20px" }}>
-                    <NewStoreCardSkeleton />
-                  </Box>
-                ))}
-              </Slider>
-            ) : stores.length > 0 ? (
-              <Slider
-                {...storesSettings}
-                ref={storesSliderRef}
-                afterChange={(i) => setStoresCurrentSlide(i)}
-              >
-                {stores.map((store) => (
-                  <div key={store?.id}>
-                    <SearchResultStoreCard
-                      store={store}
-                      showAdBadge={store?.ad}
-                      items={store?.top_items}
-                    />
-                  </div>
-                ))}
-              </Slider>
-            ) : (
-              <SearchEmptyState label="No results found" />
-            )}
-          </SliderWrapper>
+          <ResultLoadBoundary
+            isError={storesError}
+            isLoading={storesLoading}
+            onRetry={retryStores}
+          >
+            <SliderWrapper>
+              {storesLoading ? (
+                <Slider {...storesSettings}>
+                  {[...Array(3)].map((_, i) => (
+                    <Box key={i} sx={{ pr: "20px" }}>
+                      <NewStoreCardSkeleton />
+                    </Box>
+                  ))}
+                </Slider>
+              ) : stores.length > 0 ? (
+                <Slider
+                  {...storesSettings}
+                  ref={storesSliderRef}
+                  afterChange={(i) => setStoresCurrentSlide(i)}
+                >
+                  {stores.map((store) => (
+                    <div key={store?.id}>
+                      <SearchResultStoreCard
+                        store={store}
+                        showAdBadge={store?.ad}
+                        items={store?.top_items}
+                      />
+                    </div>
+                  ))}
+                </Slider>
+              ) : (
+                <SearchEmptyState label="No results found" />
+              )}
+            </SliderWrapper>
+          </ResultLoadBoundary>
         </Stack>
       )}
     </>
@@ -404,6 +451,10 @@ const CategoryResult = ({
   storesLabel,
   itemsLoading,
   storesLoading,
+  itemsError = false,
+  storesError = false,
+  retryItems,
+  retryStores,
   itemsHasNext,
   storesHasNext,
   itemsFetchingNext,
@@ -507,15 +558,21 @@ const CategoryResult = ({
             )}
           </Box>
         </Stack>
-        <StoresResult
-          stores={stores}
-          storesLabel={storesLabel}
-          storesLoading={storesLoading}
-          storesHasNext={storesHasNext}
-          storesFetchingNext={storesFetchingNext}
-          fetchMoreStores={fetchMoreStores}
-          t={t}
-        />
+        <ResultLoadBoundary
+          isError={storesError}
+          isLoading={storesLoading}
+          onRetry={retryStores}
+        >
+          <StoresResult
+            stores={stores}
+            storesLabel={storesLabel}
+            storesLoading={storesLoading}
+            storesHasNext={storesHasNext}
+            storesFetchingNext={storesFetchingNext}
+            fetchMoreStores={fetchMoreStores}
+            t={t}
+          />
+        </ResultLoadBoundary>
       </Stack>
     );
   }
@@ -526,29 +583,41 @@ const CategoryResult = ({
   const renderTab = () => {
     if (activeTab === TAB_ITEMS) {
       return (
-        <ItemsResult
-          items={items}
-          itemsLabel={itemsLabel}
-          itemsLoading={itemsLoading}
-          itemsHasNext={itemsHasNext}
-          itemsFetchingNext={itemsFetchingNext}
-          fetchMoreItems={fetchMoreItems}
-          theme={theme}
-          t={t}
-        />
+        <ResultLoadBoundary
+          isError={itemsError}
+          isLoading={itemsLoading}
+          onRetry={retryItems}
+        >
+          <ItemsResult
+            items={items}
+            itemsLabel={itemsLabel}
+            itemsLoading={itemsLoading}
+            itemsHasNext={itemsHasNext}
+            itemsFetchingNext={itemsFetchingNext}
+            fetchMoreItems={fetchMoreItems}
+            theme={theme}
+            t={t}
+          />
+        </ResultLoadBoundary>
       );
     }
     if (activeTab === TAB_STORES) {
       return (
-        <StoresResult
-          stores={stores}
-          storesLabel={storesLabel}
-          storesLoading={storesLoading}
-          storesHasNext={storesHasNext}
-          storesFetchingNext={storesFetchingNext}
-          fetchMoreStores={fetchMoreStores}
-          t={t}
-        />
+        <ResultLoadBoundary
+          isError={storesError}
+          isLoading={storesLoading}
+          onRetry={retryStores}
+        >
+          <StoresResult
+            stores={stores}
+            storesLabel={storesLabel}
+            storesLoading={storesLoading}
+            storesHasNext={storesHasNext}
+            storesFetchingNext={storesFetchingNext}
+            fetchMoreStores={fetchMoreStores}
+            t={t}
+          />
+        </ResultLoadBoundary>
       );
     }
     return (
@@ -559,6 +628,10 @@ const CategoryResult = ({
         storesLabel={storesLabel}
         itemsLoading={itemsLoading}
         storesLoading={storesLoading}
+        itemsError={itemsError}
+        storesError={storesError}
+        retryItems={retryItems}
+        retryStores={retryStores}
         showItems={showItems}
         showStores={showStores}
         theme={theme}

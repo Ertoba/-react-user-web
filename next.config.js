@@ -15,6 +15,12 @@ const nextConfig = {
   async rewrites() {
     return [
       { source: '/reels-stream', destination: '/api/reels/stream' },
+      // Isolated fixtures mirror production's same-origin React/Laravel
+      // routing. Never enabled in a production build or deployment.
+      ...(process.env.MILI_QA === '1' ? [{
+        source: '/api/v1/:path*',
+        destination: 'http://127.0.0.1:4319/api/v1/:path*',
+      }] : []),
     ];
   },
   // Disable the server-side image optimizer until a verified remote host

@@ -253,7 +253,9 @@ const OtpForm = ({
                 }}
               >
                 {isResendDisabled
-                  ? `${t("Resend it")} (${counter}s)`
+                  ? `${t("Resend it")} (${t("{{count}} sec", {
+                      count: counter,
+                    })})`
                   : t("Resend it")}
               </Typography>
             </Stack>

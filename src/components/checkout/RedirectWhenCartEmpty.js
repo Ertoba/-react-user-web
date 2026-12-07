@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import { useKeepzPaymentContext } from "components/payment/KeepzPaymentProvider";
 
 const RedirectWhenCartEmpty = ({
   page,
@@ -8,7 +9,9 @@ const RedirectWhenCartEmpty = ({
   buyNowItemList,
 }) => {
   const router = useRouter();
+  const payment = useKeepzPaymentContext();
   useEffect(() => {
+    if (payment?.hasPending || router.query.keepz_order) return;
     const hasLocation =
       typeof window !== "undefined" && localStorage.getItem("location");
     const targetPath = hasLocation ? "/" : "/";
@@ -25,7 +28,14 @@ const RedirectWhenCartEmpty = ({
     }, 3000); // 5 seconds
 
     return () => clearTimeout(timer); // Clear timeout on unmount or dependency change
-  }, [cartList, page, router, campaignItemList, buyNowItemList]);
+  }, [
+    cartList,
+    page,
+    router,
+    campaignItemList,
+    buyNowItemList,
+    payment?.hasPending,
+  ]);
 
   return null;
 };

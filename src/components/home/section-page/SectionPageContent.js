@@ -12,13 +12,14 @@ import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import ResultLoadBoundary from "./ResultLoadBoundary";
 
 // ── Section → API config ─────────────────────────────────────────────────────
 const SECTION_CONFIG = {
-  offers: { label: "Offers", filterValue: ["discounted"], itemFocus: true },
+  offers: { label: "Offers", quickAction: "offers", itemFocus: true },
   "top-rated": {
     label: "Top Rated",
-    filterValue: ["top_rated"],
+    quickAction: "top_rated",
     itemFocus: true,
   },
   "express-delivery": {
@@ -26,7 +27,7 @@ const SECTION_CONFIG = {
     filterValue: [],
     itemFocus: false,
   },
-  nearby: { label: "Nearby", filterValue: [], itemFocus: false },
+  nearby: { label: "Nearby", quickAction: "nearby", itemFocus: false },
 };
 
 // ── Tab values ────────────────────────────────────────────────────────────────
@@ -141,51 +142,24 @@ const SectionPageContent = ({ sectionId }) => {
 
   const [filterAnchorEl, setFilterAnchorEl] = useState(null);
   const [appliedFilterCount, setAppliedFilterCount] = useState(0);
-  const [appliedFilters, setAppliedFilters] = useState({
-    filterValue: config.filterValue,
-    rating_count: 0,
-    minMax: [0, 20000000],
-  });
+  const [appliedFilters, setAppliedFilters] = useState({});
 
   // Reset applied filters when section changes
   useEffect(() => {
-    setAppliedFilters({
-      filterValue: config.filterValue,
-      rating_count: 0,
-      minMax: [0, 20000000],
-    });
+    setAppliedFilters({});
     setAppliedFilterCount(0);
   }, [sectionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleFilterApply = (filters) => {
-    const sortMap = { price_low: ["low"], price_high: ["high"] };
-    const sortPart = sortMap[filters.sortBy] ?? [];
-    const filterByPart = Array.isArray(filters.filterBy)
-      ? filters.filterBy
-      : [];
-    const filterValue = [...config.filterValue, ...sortPart, ...filterByPart];
-    const rating_count = filters.selectedRatings.length
-      ? Math.min(...filters.selectedRatings.map(Number))
-      : 0;
-    const minMax =
-      filters.priceRange[0] !== 0 || filters.priceRange[1] !== 1000
-        ? [filters.priceRange[0], filters.priceRange[1]]
-        : [0, 20000000];
-    setAppliedFilters({ filterValue, rating_count, minMax });
-    const count =
-      (filters.sortBy ? 1 : 0) +
-      (filters.priceRange[0] !== 0 || filters.priceRange[1] !== 1000 ? 1 : 0) +
-      filters.selectedRatings.length +
-      filterByPart.length;
-    setAppliedFilterCount(count);
+    // FoodSearchFilterDrawer emits API-named fields, not the old arrays
+    // selectedRatings/priceRange. Keep the canonical numeric values intact.
+    const next = filters ?? {};
+    setAppliedFilters(next);
+    setAppliedFilterCount(Object.keys(next).length);
   };
 
   const handleTabChange = (tab) => {
-    setAppliedFilters({
-      filterValue: config.filterValue,
-      rating_count: 0,
-      minMax: [0, 20000000],
-    });
+    setAppliedFilters({});
     setAppliedFilterCount(0);
     router.push({ query: { ...router.query, tab } }, undefined, {
       shallow: true,
@@ -232,29 +206,32 @@ const SectionPageContent = ({ sectionId }) => {
     page_limit: 20,
     offset: 0,
     type: "all",
-    filterValue: appliedFilters.filterValue,
-    rating_count: appliedFilters.rating_count,
-    minMax: appliedFilters.minMax,
+    ...appliedFilters,
+    quick_action: config.quickAction ?? appliedFilters.quick_action,
     module: moduleType,
   };
 
   const {
     data: itemsData,
     isLoading: itemsLoading,
+    isError: itemsError,
     refetch: refetchItems,
-  } = useGetSearchPageData({ ...baseParams, currentTab: 0 }, () => {});
+  } = useGetSearchPageData(
+    { ...baseParams, currentTab: 0 },
+    () => {},
+    router.isReady
+  );
 
   const {
     data: storesData,
     isLoading: storesLoading,
+    isError: storesError,
     refetch: refetchStores,
-  } = useGetSearchPageData({ ...baseParams, currentTab: 1 }, () => {});
-
-  useEffect(() => {
-    if (!router.isReady) return;
-    refetchItems();
-    refetchStores();
-  }, [router.isReady, sectionId, q, appliedFilters]); // eslint-disable-line react-hooks/exhaustive-deps
+  } = useGetSearchPageData(
+    { ...baseParams, currentTab: 1 },
+    () => {},
+    router.isReady
+  );
 
   const items = itemsData?.pages?.flatMap((p) => p?.products ?? []) ?? [];
   const stores = storesData?.pages?.flatMap((p) => p?.stores ?? []) ?? [];
@@ -388,26 +365,38 @@ const SectionPageContent = ({ sectionId }) => {
         {showItems && (
           <Stack spacing={2}>
             <SectionTitle>{itemsLabel}</SectionTitle>
-            {!itemsLoading && items.length === 0 ? (
-              <Typography sx={{ color: "neutral.500", py: 2 }}>
-                {t("No results found")}
-              </Typography>
-            ) : (
-              <ProductGrid items={items} isLoading={itemsLoading} />
-            )}
+            <ResultLoadBoundary
+              isError={itemsError}
+              isLoading={itemsLoading}
+              onRetry={refetchItems}
+            >
+              {!itemsLoading && items.length === 0 ? (
+                <Typography sx={{ color: "neutral.500", py: 2 }}>
+                  {t("No results found")}
+                </Typography>
+              ) : (
+                <ProductGrid items={items} isLoading={itemsLoading} />
+              )}
+            </ResultLoadBoundary>
           </Stack>
         )}
 
         {showStores && (
           <Stack spacing={2}>
             <SectionTitle>{storesLabel}</SectionTitle>
-            {!storesLoading && stores.length === 0 ? (
-              <Typography sx={{ color: "neutral.500", py: 2 }}>
-                {t("No results found")}
-              </Typography>
-            ) : (
-              <StoreGrid stores={stores} isLoading={storesLoading} />
-            )}
+            <ResultLoadBoundary
+              isError={storesError}
+              isLoading={storesLoading}
+              onRetry={refetchStores}
+            >
+              {!storesLoading && stores.length === 0 ? (
+                <Typography sx={{ color: "neutral.500", py: 2 }}>
+                  {t("No results found")}
+                </Typography>
+              ) : (
+                <StoreGrid stores={stores} isLoading={storesLoading} />
+              )}
+            </ResultLoadBoundary>
           </Stack>
         )}
       </Stack>

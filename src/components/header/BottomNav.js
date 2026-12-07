@@ -111,7 +111,8 @@ const BottomNav = () => {
           left: 0,
           right: 0,
           width: "100%",
-          height: "65px",
+          minHeight: "65px",
+          paddingBottom: "env(safe-area-inset-bottom)",
           backgroundColor: theme.palette.background.paper,
           boxShadow:
             "0px -1px 2px rgba(0,0,0,0.10), 0px -1px 2px rgba(0,0,0,0.05)",
@@ -126,14 +127,12 @@ const BottomNav = () => {
           direction="row"
           alignItems="stretch"
           justifyContent="center"
-          gap="12px"
+          gap="0px"
           sx={{ flex: 1, width: "100%", px: 0 }}
         >
           {NAV_ITEMS.filter((item) =>
             item.key === "offers"
-              ? !["ride-share", "rental", "parcel"].includes(
-                  currentModuleType
-                )
+              ? !["ride-share", "rental", "parcel"].includes(currentModuleType)
               : true
           ).map((item) => {
             const active = isActive(item);
@@ -141,6 +140,10 @@ const BottomNav = () => {
 
             return (
               <Stack
+                component="button"
+                type="button"
+                aria-label={t(item.label)}
+                aria-current={active ? "page" : undefined}
                 key={item.key}
                 onClick={() => handleClick(item)}
                 alignItems="center"
@@ -148,10 +151,20 @@ const BottomNav = () => {
                 gap={"4px"}
                 sx={{
                   flex: 1,
-                  height: "60px",
+                  minWidth: 0,
+                  minHeight: "65px",
+                  border: 0,
+                  borderRadius: 0,
+                  background: "none",
+                  font: "inherit",
+                  "&:focus-visible": {
+                    outline: "2px solid",
+                    outlineColor: "primary.main",
+                    outlineOffset: -2,
+                  },
                   pt: 0,
                   pb: "8px",
-                  px: "8px",
+                  px: "4px",
                   cursor: "pointer",
                   userSelect: "none",
                   position: "relative",
@@ -223,7 +236,8 @@ const BottomNav = () => {
                     lineHeight: 1.2,
                     letterSpacing: active ? "-0.24px" : "-0.36px",
                     color,
-                    whiteSpace: "nowrap",
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
                     textAlign: "center",
                   }}
                 >

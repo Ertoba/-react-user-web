@@ -15,7 +15,8 @@ import CartStoreCard from "components/cards/newCard/CartStoreCard";
 import { getGuestId, getToken } from "helper-functions/getToken";
 import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
 import { useRouter } from "next/router";
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
+import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { removeCartGroupByStoreId } from "redux/slices/cart";
@@ -81,13 +82,11 @@ const normalizeServerGroups = (cartGroups = []) => {
 };
 
 const calcStoreTotals = (rawItems = []) => {
-  console.log({rawItems});
   let total = 0;
   for (const ci of rawItems) {
     // cartList items already have totalPrice; fallback to price * quantity
     const price =
-      ci?.price ??
-      (ci?.item?.price ?? ci?.price ?? 0) * (ci?.quantity ?? 1);
+      ci?.price ?? (ci?.item?.price ?? ci?.price ?? 0) * (ci?.quantity ?? 1);
     total += price;
   }
   return { totalPrice: total };
@@ -100,6 +99,7 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
   const router = useRouter();
   const theme = useTheme();
   const dispatch = useDispatch();
+  const mutationBusy = useRef(false);
 
   const cartGroups = useSelector((state) => state.cart.cartGroups);
 
@@ -141,40 +141,55 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
   };
 
   const handleClearAll = async () => {
+    if (mutationBusy.current) return;
+    mutationBusy.current = true;
     const wasOnCheckout = router.pathname === "/checkout";
-    await clearCart();
-    refetch?.();
-    if (wasOnCheckout) {
-      onClose();
-      router.push("/home");
+    try {
+      await clearCart();
+      await refetch?.();
+      if (wasOnCheckout) {
+        onClose();
+        router.push("/home");
+      }
+    } catch {
+      toast.error(t("Something went wrong"));
+    } finally {
+      mutationBusy.current = false;
     }
   };
 
   const handleDeleteStore = async (rawItems, storeId) => {
+    if (mutationBusy.current) return;
+    mutationBusy.current = true;
     // Backend rejects (403) requests that include both Authorization and
     // guest_id — only attach guest_id when there is no auth token.
-    redirectIfCheckoutAffected(storeId);
     const token = getToken();
     const guestId = !token ? getGuestId() : null;
-    // Optimistic: drop the group locally so the row vanishes immediately;
-    // react-query invalidation will reconcile from server on success.
-    if (storeId) dispatch(removeCartGroupByStoreId(storeId));
-    for (const ci of rawItems) {
-      // Local cartList rows: `id` is the product id; the server cart-row id
-      // lives on `cartItemId` (set by setItemIntoCart). Server-grouped rows
-      // from cart/get-all carry the cart-row id at the root `id` field.
-      // Prefer cartItemId first, then fall back to id / cart_id.
-      const cartItemId = ci?.cartItemId ?? ci?.id ?? ci?.cart_id;
-      if (!cartItemId) continue;
-      const itemStoreId =
-        ci?.store_id ?? ci?.store?.id ?? ci?.item?.store_id ?? storeId;
-      await deleteItem({
-        cart_id: cartItemId,
-        ...(itemStoreId != null ? { store_id: itemStoreId } : {}),
-        ...(guestId ? { guestId } : {}),
-      });
+    // Only remove confirmed rows; failed deletion must not change the badge.
+    try {
+      for (const ci of rawItems) {
+        // Local cartList rows: `id` is the product id; the server cart-row id
+        // lives on `cartItemId` (set by setItemIntoCart). Server-grouped rows
+        // from cart/get-all carry the cart-row id at the root `id` field.
+        // Prefer cartItemId first, then fall back to id / cart_id.
+        const cartItemId = ci?.cartItemId ?? ci?.id ?? ci?.cart_id;
+        if (!cartItemId) continue;
+        const itemStoreId =
+          ci?.store_id ?? ci?.store?.id ?? ci?.item?.store_id ?? storeId;
+        await deleteItem({
+          cart_id: cartItemId,
+          ...(itemStoreId != null ? { store_id: itemStoreId } : {}),
+          ...(guestId ? { guestId } : {}),
+        });
+      }
+      if (storeId) dispatch(removeCartGroupByStoreId(storeId));
+      redirectIfCheckoutAffected(storeId);
+    } catch {
+      toast.error(t("Something went wrong"));
+    } finally {
+      mutationBusy.current = false;
+      refetch?.();
     }
-    refetch?.();
   };
 
   const handleViewCart = (store) => {
@@ -183,7 +198,9 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
     router.push({
       pathname: `/store/${encodeURIComponent(store.slug || store.id)}`,
       query: {
-        ...(router.query.module ? { module: router.query.module } : { module: currentModuleType }),
+        ...(router.query.module
+          ? { module: router.query.module }
+          : { module: currentModuleType }),
         openCart: "1",
       },
     });
@@ -195,15 +212,12 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
       open={open}
       onClose={onClose}
       elevation={0}
-      disableScrollLock
-      sx={{ zIndex: 1400 }}
-      slotProps={{
-        backdrop: { sx: { backgroundColor: "transparent" } },
-      }}
+      sx={{ zIndex: (theme) => theme.zIndex.modal }}
       PaperProps={{
         sx: {
-          width: 420,
+          width: { xs: "100%", sm: 420 },
           maxWidth: "100vw",
+          height: "100dvh",
           boxShadow: "0px 24px 48px -8px rgba(0,0,0,0.24)",
         },
       }}
@@ -215,6 +229,7 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
           sx={{
             position: "fixed",
             right: 420,
+            display: { xs: "none", sm: "flex" },
             top: "50%",
             transform: "translateY(-50%)",
             zIndex: 1401,
@@ -222,7 +237,6 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
             py: "24px",
             borderRadius: "12px 0 0 12px",
             backgroundColor: theme.palette.background.paper,
-            display: "flex",
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
@@ -282,6 +296,8 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
             </Button>
           )}
           <IconButton
+            autoFocus
+            aria-label={t("Close")}
             size="small"
             onClick={onClose}
             sx={{ borderRadius: "8px" }}
@@ -299,10 +315,12 @@ const AllCartDrawer = ({ open, onClose, cartData = [], refetch }) => {
       {/* Cart list */}
       <Box
         sx={{
-          height: "calc(100vh - 73px)",
+          flex: 1,
+          minHeight: 0,
           overflowY: "auto",
           px: "20px",
           py: "16px",
+          paddingBottom: "max(16px, env(safe-area-inset-bottom))",
           display: "flex",
           flexDirection: "column",
           gap: "12px",

@@ -207,7 +207,7 @@ const ManageSearch = ({
           transition: "opacity 0.28s ease, transform 0.28s ease",
         }}
       >
-        &ldquo;{currentNoun}&rdquo;
+        {currentNoun}
       </span>
     </span>
   );

@@ -24,7 +24,7 @@ import {
 } from "../header/WebsiteTestModeBanner";
 import AiChatBotLauncher from "../ai-chatbot/AiChatBotLauncher";
 // import { MainLayoutRoot } from "./LandingLayout";
-import FloatingCartButton from "../header/new-navbar/FloatingCartButton";
+import GlobalCartAction from "../header/new-navbar/GlobalCartAction";
 import HappyHourBanner from "../happy-hour/HappyHourBanner";
 
 const HAPPY_HOUR_FLOATING_ROUTES = new Set(["/home"]);
@@ -327,7 +327,7 @@ const MainLayout = ({ children, configData, onHappyHourActiveChange }) => {
         router.pathname !== "/service/provider/[id]" &&
         router.pathname !== "/service/service-details/[id]" && <BottomNav />}
       <SearchProductModal />
-      <FloatingCartButton />
+      <GlobalCartAction />
       {Number(effectiveConfigData?.ai_chat_status) === 1 && (
         <AiChatBotLauncher happyHourBannerActive={happyHourActive} />
       )}

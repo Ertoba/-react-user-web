@@ -45,7 +45,7 @@ import ForgotPassword from "components/auth/ForgotPassword/ForgotPassword";
 import CustomModal from "components/modal";
 import useGetGroupedCart from "../../../api-manage/hooks/react-query/add-cart/useGetGroupedCart";
 import useGetGuest from "../../../api-manage/hooks/react-query/guest/useGetGuest";
-import AllCartDrawer from "./AllCartDrawer";
+import { GlobalCartInlineAction } from "./GlobalCartAction";
 import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
 import { ModuleTypes } from "helper-functions/moduleTypes";
 import { getModuleIdentifier, saveModuleParam } from "utils/moduleParamManager";
@@ -147,39 +147,7 @@ const getSelectedVariations = (variations) => {
 };
 
 const CartIcon = ({ refetch }) => {
-  const [open, setOpen] = useState(false);
-  const { cartList } = useSelector((state) => state.cart);
-  return (
-    <>
-      <NavBarIcon
-        icon={
-          <i
-            className="fi fi-rr-shopping-cart"
-            style={{ fontSize: "20px", display: "flex", lineHeight: 1 }}
-          />
-        }
-        label={t("Cart")}
-        user="false"
-        handleClick={() => setOpen(true)}
-        badgeCount={getCartListModuleWise(cartList)?.length || null}
-      />
-      {/* {open && (
-        <CardView
-          isLoading={isLoading}
-          sideDrawerOpen={open}
-          setSideDrawerOpen={setOpen}
-          cartList={cartList}
-          refetch={refetch}
-        />
-      )} */}
-      <AllCartDrawer
-        open={open}
-        onClose={() => setOpen(false)}
-        cartData={cartList}
-        refetch={refetch}
-      />
-    </>
-  );
+  return <GlobalCartInlineAction />;
 };
 
 const TaxiIcon = ({ isLoading, configData }) => {
@@ -309,7 +277,7 @@ const NewNavBar = ({ configData }) => {
     const matched = modules.find(
       (m) =>
         String(m?.slug) === String(urlModuleParam) ||
-        String(m?.id) === String(urlModuleParam),
+        String(m?.id) === String(urlModuleParam)
     );
     if (!matched) return;
     const current = selectedModule?.slug || selectedModule?.id;
@@ -683,7 +651,7 @@ const NewNavBar = ({ configData }) => {
           query: { ...router.query, module: moduleIdentifier },
         },
         undefined,
-        { shallow: true },
+        { shallow: true }
       );
       return;
     }

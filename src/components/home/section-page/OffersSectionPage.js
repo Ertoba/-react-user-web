@@ -28,6 +28,8 @@ const OffersSectionPage = () => {
   const {
     data: itemsData,
     isLoading: itemsLoading,
+    isError: itemsError,
+    refetch: retryItems,
     isFetchingNextPage: itemsFetchingNext,
     hasNextPage: itemsHasNext,
     fetchNextPage: fetchNextItems,
@@ -36,6 +38,8 @@ const OffersSectionPage = () => {
   const {
     data: storesData,
     isLoading: storesLoading,
+    isError: storesError,
+    refetch: retryStores,
     isFetchingNextPage: storesFetchingNext,
     hasNextPage: storesHasNext,
     fetchNextPage: fetchNextStores,
@@ -46,17 +50,17 @@ const OffersSectionPage = () => {
     () =>
       (itemsData?.pages ?? []).flatMap(
         (page) =>
-          page?.products ?? page?.items ?? (Array.isArray(page) ? page : []),
+          page?.products ?? page?.items ?? (Array.isArray(page) ? page : [])
       ),
-    [itemsData],
+    [itemsData]
   );
 
   const stores = useMemo(
     () =>
       (storesData?.pages ?? []).flatMap(
-        (page) => page?.stores ?? (Array.isArray(page) ? page : []),
+        (page) => page?.stores ?? (Array.isArray(page) ? page : [])
       ),
-    [storesData],
+    [storesData]
   );
 
   const handleTabChange = (tab) => {
@@ -83,6 +87,10 @@ const OffersSectionPage = () => {
       stores={Array.isArray(stores) ? stores : []}
       itemsLoading={itemsLoading}
       storesLoading={storesLoading}
+      itemsError={itemsError}
+      storesError={storesError}
+      retryItems={retryItems}
+      retryStores={retryStores}
       itemsFetchingNext={itemsFetchingNext}
       storesFetchingNext={storesFetchingNext}
       itemsHasNext={!!itemsHasNext}

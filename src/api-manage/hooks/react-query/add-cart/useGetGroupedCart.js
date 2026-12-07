@@ -40,26 +40,40 @@ export default function useGetGroupedCart(options = {}) {
   const guestId = getGuestId();
   const moduleId = getModuleId();
 
-  return useQuery(["cart-groups", moduleId, token ?? null, guestId ?? null], fetchGroupedCart, {
-    enabled: Boolean((token || guestId) && moduleId),
-    refetchOnWindowFocus: false,
-    onError: onSingleErrorResponse,
-    onSuccess: (data) => {
-      const raw = Array.isArray(data) ? data : data?.data ?? [];
-      const groups = normalizeCartGroups(raw);
-      dispatch(setCartGroups(groups));
-      // `cartList` is a shared slot: rental stores its cart there as
-      // `{ carts, user_data }` while this flattens the mart cart into an array.
-      // `cart/get-all` answers `[]` under the rental module, so dispatching
-      // regardless raced the rental booking list and wiped it out from under
-      // /rental/cart and /rental/checkout — the vehicle list and trip details
-      // then rendered empty. Re-read the module here: it can change in flight.
-      const moduleTypeNow = getCurrentModuleType();
-      if (moduleTypeNow !== ModuleTypes.RENTAL) {
-        dispatch(setCartList(flattenNormalizedGroups(groups, moduleTypeNow)));
-      }
-      options?.onSuccess?.(groups);
-    },
-    ...options,
-  });
+  return useQuery(
+    ["cart-groups", moduleId, token ?? null, guestId ?? null],
+    fetchGroupedCart,
+    {
+      enabled: Boolean((token || guestId) && moduleId),
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+      staleTime: 0,
+      onError: onSingleErrorResponse,
+      ...options,
+      onSuccess: (data) => {
+        // An old module/session response must never overwrite the cart loaded
+        // after a module switch or guest-to-login transition.
+        if (
+          String(getModuleId()) !== String(moduleId) ||
+          getToken() !== token ||
+          getGuestId() !== guestId
+        )
+          return;
+        const raw = Array.isArray(data) ? data : data?.data ?? [];
+        const groups = normalizeCartGroups(raw);
+        dispatch(setCartGroups(groups));
+        // `cartList` is a shared slot: rental stores its cart there as
+        // `{ carts, user_data }` while this flattens the mart cart into an array.
+        // `cart/get-all` answers `[]` under the rental module, so dispatching
+        // regardless raced the rental booking list and wiped it out from under
+        // /rental/cart and /rental/checkout — the vehicle list and trip details
+        // then rendered empty. Re-read the module here: it can change in flight.
+        const moduleTypeNow = getCurrentModuleType();
+        if (moduleTypeNow !== ModuleTypes.RENTAL) {
+          dispatch(setCartList(flattenNormalizedGroups(groups, moduleTypeNow)));
+        }
+        options?.onSuccess?.(groups);
+      },
+    }
+  );
 }

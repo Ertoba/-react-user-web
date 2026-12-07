@@ -12,7 +12,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { RTL } from "components/rtl";
 import { Toaster } from "react-hot-toast";
 import { SettingsConsumer, SettingsProvider } from "contexts/settings-context";
-import "../src/language/i18n";
+import i18n, { restoreSavedLanguage } from "../src/language/i18n";
 import { QueryClient, QueryClientProvider } from "react-query";
 import nProgress from "nprogress";
 import Router from "next/router";
@@ -25,6 +25,7 @@ import ProSubscriptionExpiredModal from "../src/components/pro-plan/ProSubscript
 import App from "next/app";
 import Head from "next/head";
 import { installTranslatedToast } from "utils/serverMessageTranslator";
+import KeepzPaymentProvider from "components/payment/KeepzPaymentProvider";
 
 Router.events.on("routeChangeStart", nProgress.start);
 Router.events.on("routeChangeError", nProgress.done);
@@ -61,6 +62,25 @@ function MyApp(props) {
     installTranslatedToast();
   }, []);
 
+  useEffect(() => {
+    const setDocumentLanguage = (language) => {
+      document.documentElement.lang = ["ka", "en", "ru"].includes(language)
+        ? language
+        : "ka";
+    };
+    const syncLanguage = (event) => {
+      if (event.key === "language-setting") restoreSavedLanguage();
+    };
+    i18n.on("languageChanged", setDocumentLanguage);
+    restoreSavedLanguage();
+    setDocumentLanguage(i18n.language);
+    window.addEventListener("storage", syncLanguage);
+    return () => {
+      i18n.off("languageChanged", setDocumentLanguage);
+      window.removeEventListener("storage", syncLanguage);
+    };
+  }, []);
+
   // Version check
   useEffect(() => {
     if (!currentVersion) return;
@@ -68,7 +88,9 @@ function MyApp(props) {
     const storedVersion = localStorage.getItem("appVersion");
     if (storedVersion !== currentVersion) {
       const storedSettings = localStorage.getItem("settings");
-      localStorage.clear();
+      // Invalidate UI caches, not guest/auth identity or payment recovery.
+      // Clearing guest_id during a deploy made an unpaid guest order orphaned.
+      localStorage.removeItem("persist:sixam-mart");
       if (storedSettings) {
         localStorage.setItem("settings", storedSettings);
       }
@@ -100,10 +122,15 @@ function MyApp(props) {
                   >
                     <RTL direction={value?.settings?.direction}>
                       <CssBaseline />
-                      <Toaster position="top-center" containerStyle={{ zIndex: 99999 }} />
+                      <Toaster
+                        position="top-center"
+                        containerStyle={{ zIndex: 99999 }}
+                      />
                       <ModuleChecker />
                       <ProSubscriptionExpiredModal />
-                      {getLayout(<Component {...pageProps} />)}
+                      <KeepzPaymentProvider>
+                        {getLayout(<Component {...pageProps} />)}
+                      </KeepzPaymentProvider>
                     </RTL>
                   </ThemeProvider>
                 )}

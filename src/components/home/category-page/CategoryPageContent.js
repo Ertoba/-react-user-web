@@ -213,6 +213,8 @@ const CategoryPageContent = () => {
   const {
     data: itemsData,
     isLoading: itemsLoading,
+    isError: itemsError,
+    refetch: retryItems,
     isFetchingNextPage: itemsFetchingNext,
     hasNextPage: itemsHasNext,
     fetchNextPage: fetchMoreItems,
@@ -223,12 +225,14 @@ const CategoryPageContent = () => {
       page_limit: isAllTab ? ALL_TAB_LIMIT : PAGE_LIMIT,
     },
     () => {},
-    isReady && (isAllTab || isItemsTab),
+    isReady && (isAllTab || isItemsTab)
   );
 
   const {
     data: storesData,
     isLoading: storesLoading,
+    isError: storesError,
+    refetch: retryStores,
     isFetchingNextPage: storesFetchingNext,
     hasNextPage: storesHasNext,
     fetchNextPage: fetchMoreStores,
@@ -239,7 +243,7 @@ const CategoryPageContent = () => {
       page_limit: isAllTab ? ALL_TAB_LIMIT : PAGE_LIMIT,
     },
     () => {},
-    isReady && (isAllTab || isStoresTab),
+    isReady && (isAllTab || isStoresTab)
   );
 
   const items = itemsData?.pages?.flatMap((p) => p?.products ?? []) ?? [];
@@ -309,6 +313,10 @@ const CategoryPageContent = () => {
           storesLabel={storesLabel}
           itemsLoading={itemsLoading}
           storesLoading={storesLoading}
+          itemsError={itemsError}
+          storesError={storesError}
+          retryItems={retryItems}
+          retryStores={retryStores}
           itemsHasNext={itemsHasNext}
           storesHasNext={storesHasNext}
           itemsFetchingNext={itemsFetchingNext}

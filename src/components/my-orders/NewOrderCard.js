@@ -15,6 +15,7 @@ import { getAmountWithSign } from "helper-functions/CardHelpers";
 import { setDeliveryManInfoByDispatch } from "redux/slices/searchFilter";
 import StatusBadge from "components/common/StatusBadge";
 import TrackParcelOrderDrawer from "components/home/module-wise-components/parcel/TrackParcelOrderDrawer";
+import { miliUiTokens } from "theme/ui-tokens.mjs";
 
 // ── Status logic ──────────────────────────────────────────────────────────────
 
@@ -196,14 +197,20 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
           backgroundColor: bg,
           cursor: "pointer",
           display: "grid",
-          gridTemplateColumns: { xs: "1fr 1fr", md: "2fr 2fr 1fr 1fr" },
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr)",
+          },
           gridTemplateAreas: {
-            xs: `"col1 col1" "col2 col2" "col3 col4"`,
-            md: `"col1 col2 col3 col4"`,
+            xs: `"col1" "col2" "col3" "col4"`,
+            sm: `"col1 col1" "col2 col2" "col3 col4"`,
+            lg: `"col1 col2 col3 col4"`,
           },
           gap: { xs: "10px", md: "16px" },
           alignItems: "center",
           width: "100%",
+          minWidth: 0,
         }}
       >
         {/* Col 1: Store name + Order # + Status */}
@@ -213,14 +220,11 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
         >
           <Typography
             sx={{
-              fontSize: { xs: "16px", md: "18px" },
+              fontSize: { xs: miliUiTokens.fontSize.section, md: miliUiTokens.fontSize.sectionDesktop },
               fontWeight: 700,
               color: "neutral.1050",
-              lineHeight: 1.1,
-              letterSpacing: "-0.54px",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              lineHeight: 1.4,
+              overflowWrap: "anywhere",
             }}
           >
             {storeName}
@@ -228,17 +232,29 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
           <Stack direction="row" alignItems="center" gap="8px" flexWrap="wrap">
             <Typography
               sx={{
-                fontSize: "14px",
+                fontSize: miliUiTokens.fontSize.body,
                 fontWeight: 400,
                 color: "neutral.500",
                 lineHeight: 1.3,
-                whiteSpace: "nowrap",
+                overflowWrap: "anywhere",
               }}
             >
               {t("Order")} #{order?.id}
             </Typography>
             <StatusBadge
               status={status}
+              sx={{
+                height: "auto",
+                minHeight: "1.5rem",
+                maxWidth: "100%",
+                flexShrink: 1,
+                "& .MuiTypography-root": {
+                  whiteSpace: "normal",
+                  overflowWrap: "anywhere",
+                  fontSize: miliUiTokens.fontSize.helper,
+                  lineHeight: 1.5,
+                },
+              }}
               label={status
                 .replaceAll("_", " ")
                 .replace(/\b\w/g, (c) => c.toUpperCase())}
@@ -260,12 +276,13 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
           {itemDescription && (
             <Typography
               sx={{
-                fontSize: { xs: "12px", md: "14px" },
+                fontSize: { xs: miliUiTokens.fontSize.helper, md: miliUiTokens.fontSize.body },
                 fontWeight: 400,
                 color: "neutral.500",
-                lineHeight: 1.3,
-                width: "162px",
-                flexShrink: 0,
+                lineHeight: 1.5,
+                minWidth: 0,
+                flex: "1 1 0",
+                overflowWrap: "anywhere",
                 display: "-webkit-box",
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: "vertical",
@@ -289,11 +306,11 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
         >
           <Typography
             sx={{
-              fontSize: { xs: "18px", md: "20px" },
+              fontSize: { xs: miliUiTokens.fontSize.price, md: miliUiTokens.fontSize.priceDesktop },
               fontWeight: 700,
               color: "neutral.1050",
-              lineHeight: 1.1,
-              letterSpacing: "-0.6px",
+              lineHeight: 1.4,
+              overflowWrap: "anywhere",
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -305,6 +322,7 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
         <Box
           sx={{
             gridArea: "col4",
+            minWidth: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
@@ -315,14 +333,18 @@ const NewOrderCard = ({ order, bg = "transparent", configData }) => {
             size="small"
             onClick={handleAction}
             sx={{
-              height: "36px",
+              minHeight: miliUiTokens.control.mobile,
+              height: "auto",
+              width: { xs: "100%", sm: "auto" },
+              maxWidth: "100%",
               px: "16px",
               borderRadius: "8px",
               textTransform: "none",
-              fontSize: "14px",
+              fontSize: miliUiTokens.fontSize.body,
               fontWeight: 600,
-              letterSpacing: "-0.42px",
-              flexShrink: 0,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              lineHeight: 1.5,
               boxShadow: "none",
               "&:hover": { boxShadow: "none" },
             }}

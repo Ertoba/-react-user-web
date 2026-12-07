@@ -2,6 +2,7 @@ import MainApi from "../../../MainApi";
 import { bundle_cart_add_api } from "../../../ApiRoutes";
 import { getApiContent } from "../../../getApiContent";
 import { useMutation, useQueryClient } from "react-query";
+import { notifyCartAdded } from "helper-functions/globalCart.mjs";
 
 // POST /customer/cart/bundle/add — body: { bundle_id, quantity, guest_id }.
 // Response content: { bundle_group_id, quantity, store_id, data: [...], pagination }.
@@ -14,6 +15,7 @@ export default function useAddBundleToCart() {
   const queryClient = useQueryClient();
   return useMutation("add-bundle-cart", addData, {
     onSuccess: () => {
+      notifyCartAdded();
       queryClient.invalidateQueries("cart-groups");
       queryClient.invalidateQueries("cart-itemss");
       queryClient.invalidateQueries("cart-discount-eligibility");

@@ -8,7 +8,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import CloseIcon from "@mui/icons-material/Close";
 import SocialLogins from "components/auth/sign-in/social-login/SocialLogins";
 
@@ -237,9 +237,12 @@ const AuthLanding = ({
                   color: "text.secondary",
                 }}
               >
-                {t("New to {{name}}?", {
-                  name: configData?.business_name ?? "",
-                })}
+                {(configData?.business_name ?? "").trim().toLowerCase() ===
+                "მილი"
+                  ? t("New to MILI?")
+                  : t("New to {{name}}?", {
+                      name: configData?.business_name ?? "",
+                    })}
               </Typography>
               <Typography
                 onClick={() => setModalFor?.("sign-up")}
@@ -270,32 +273,36 @@ const AuthLanding = ({
               textAlign: "center",
             }}
           >
-            {t("By continuing, you agree to our")}{" "}
-            <Box
-              component="a"
-              href="/terms-and-conditions"
-              target="_blank"
-              rel="noreferrer"
-              sx={{
-                color: theme.palette.info?.blue ?? "#245bd1",
-                textDecoration: "none",
+            <Trans
+              t={t}
+              i18nKey="By continuing, you agree to our <terms>Terms & Conditions</terms> and <privacy>Privacy Policy</privacy>."
+              components={{
+                terms: (
+                  <Box
+                    component="a"
+                    href="/terms-and-conditions"
+                    target="_blank"
+                    rel="noreferrer"
+                    sx={{
+                      color: theme.palette.info?.blue ?? "#245bd1",
+                      textDecoration: "underline",
+                    }}
+                  />
+                ),
+                privacy: (
+                  <Box
+                    component="a"
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noreferrer"
+                    sx={{
+                      color: theme.palette.info?.blue ?? "#245bd1",
+                      textDecoration: "underline",
+                    }}
+                  />
+                ),
               }}
-            >
-              {t("Terms & Conditions")}
-            </Box>{" "}
-            {t("and")}{" "}
-            <Box
-              component="a"
-              href="/privacy-policy"
-              target="_blank"
-              rel="noreferrer"
-              sx={{
-                color: theme.palette.info?.blue ?? "#245bd1",
-                textDecoration: "none",
-              }}
-            >
-              {t("Privacy Policy")}
-            </Box>
+            />
           </Typography>
         </Box>
       </Stack>

@@ -1,6 +1,6 @@
-import React from "react";
-import moment from "moment";
+import i18n from "language/i18n";
+import { formatLocalizedDate } from "helper-functions/localeFormatters.mjs";
 
 export const CustomDateFormat = (date) => {
-  return moment(date).format("ll");
+  return formatLocalizedDate(date, i18n.resolvedLanguage ?? i18n.language);
 };

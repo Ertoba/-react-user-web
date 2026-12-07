@@ -1,5 +1,6 @@
 import { miliBodyFontFamily, miliCapsFontFamily } from "./typography";
 import { createTheme } from "@mui/material/styles";
+import { miliUiTokens } from "./ui-tokens.mjs";
 
 const headingFontFamily = miliCapsFontFamily;
 
@@ -37,9 +38,19 @@ export const baseThemeOptions = {
         disableElevation: true,
       },
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           textTransform: "none",
-        },
+          minWidth: 0,
+          minHeight: miliUiTokens.control.mobile,
+          maxWidth: "100%",
+          height: "auto",
+          whiteSpace: "normal",
+          overflowWrap: "anywhere",
+          lineHeight: 1.5,
+          [theme.breakpoints.up("sm")]: {
+            minHeight: miliUiTokens.control.desktop,
+          },
+        }),
         sizeSmall: {
           padding: "6px 16px",
         },
@@ -64,6 +75,14 @@ export const baseThemeOptions = {
     MuiButtonBase: {
       defaultProps: {
         disableRipple: true,
+      },
+      styleOverrides: {
+        root: ({ theme }) => ({
+          "&.Mui-focusVisible": {
+            outline: `2px solid ${theme.palette.primary.deep ?? theme.palette.primary.main}`,
+            outlineOffset: 2,
+          },
+        }),
       },
     },
 
@@ -160,10 +179,18 @@ export const baseThemeOptions = {
 
     MuiIconButton: {
       styleOverrides: {
-        root: {
+        root: ({ theme }) => ({
           borderRadius: 8,
           padding: 8,
-        },
+          minWidth: miliUiTokens.control.mobile,
+          minHeight: miliUiTokens.control.mobile,
+          fontSize: "1.25rem",
+          [theme.breakpoints.up("sm")]: {
+            minWidth: miliUiTokens.control.desktop,
+            minHeight: miliUiTokens.control.desktop,
+            fontSize: "1.5rem",
+          },
+        }),
         sizeSmall: {
           padding: 4,
         },
@@ -198,9 +225,54 @@ export const baseThemeOptions = {
 
     MuiOutlinedInput: {
       styleOverrides: {
+        root: ({ theme }) => ({
+          minWidth: 0,
+          fontSize: miliUiTokens.fontSize.input,
+          [theme.breakpoints.up("sm")]: {
+            fontSize: miliUiTokens.fontSize.body,
+          },
+        }),
         input: {
           fontWeight: 500,
         },
+      },
+    },
+
+    MuiTypography: {
+      styleOverrides: {
+        root: { minWidth: 0, overflowWrap: "break-word" },
+      },
+    },
+
+    MuiTextField: {
+      styleOverrides: { root: { minWidth: 0, maxWidth: "100%" } },
+    },
+
+    MuiTabs: {
+      styleOverrides: { root: { minWidth: 0, maxWidth: "100%" } },
+    },
+
+    MuiDialog: {
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          minWidth: 0,
+          margin: theme.spacing(1),
+          maxWidth: "calc(100% - 16px)",
+          maxHeight: "calc(100vh - 16px)",
+          "@supports (height: 100dvh)": { maxHeight: "calc(100dvh - 16px)" },
+          [theme.breakpoints.up("sm")]: { margin: theme.spacing(3) },
+        }),
+      },
+    },
+
+    MuiDrawer: {
+      styleOverrides: {
+        paper: {
+          maxWidth: "100vw",
+          maxHeight: "100vh",
+          "@supports (height: 100dvh)": { maxHeight: "100dvh" },
+        },
+        paperAnchorBottom: { paddingBottom: "env(safe-area-inset-bottom, 0px)" },
       },
     },
 
@@ -227,10 +299,14 @@ export const baseThemeOptions = {
     MuiTab: {
       styleOverrides: {
         root: {
-          fontSize: 14,
+          fontSize: miliUiTokens.fontSize.body,
           fontWeight: 500,
           lineHeight: 1.71,
           minWidth: "auto",
+          minHeight: miliUiTokens.control.mobile,
+          maxWidth: "none",
+          whiteSpace: "normal",
+          overflowWrap: "anywhere",
           paddingLeft: 0,
           paddingRight: 0,
           textTransform: "none",
@@ -273,7 +349,7 @@ export const baseThemeOptions = {
   direction: "ltr",
 
   shape: {
-    borderRadius: 8,
+    borderRadius: miliUiTokens.radius.control,
   },
 
   typography: {
@@ -281,6 +357,7 @@ export const baseThemeOptions = {
     button: {
       fontFamily: miliBodyFontFamily,
       fontWeight: 700,
+      fontSize: miliUiTokens.fontSize.button,
       lineHeight: 1.4,
       textTransform: "none",
     },
@@ -291,19 +368,19 @@ export const baseThemeOptions = {
       lineHeight: 1.5,
     },
     body2: {
-      fontSize: "0.75rem",
+      fontSize: "0.8125rem",
       fontWeight: 400,
       lineHeight: 1.5,
     },
     body3: {
-      fontSize: "0.625rem",
+      fontSize: miliUiTokens.fontSize.helper,
       fontWeight: 400,
       lineHeight: 1.5,
     },
     body4: {
-      fontSize: "0.5rem",
+      fontSize: miliUiTokens.fontSize.helper,
       fontWeight: 400,
-      lineHeight: "17px",
+      lineHeight: 1.5,
     },
     subtitle1: {
       fontSize: "1rem",
@@ -332,40 +409,46 @@ export const baseThemeOptions = {
       fontFamily: headingFontFamily,
       textTransform: "uppercase",
       fontWeight: 700,
-      fontSize: "3.5rem",
+      fontSize: miliUiTokens.fontSize.heading,
+      "@media (min-width:1000px)": { fontSize: miliUiTokens.fontSize.headingDesktop },
       lineHeight: 1.375,
     },
     h2: {
       fontFamily: headingFontFamily,
       textTransform: "uppercase",
       fontWeight: 700,
-      fontSize: "3rem",
+      fontSize: "1.125rem",
+      "@media (min-width:1000px)": { fontSize: "1.375rem" },
       lineHeight: 1.375,
     },
     h3: {
       fontFamily: headingFontFamily,
       textTransform: "uppercase",
       fontWeight: 700,
-      fontSize: "2.25rem",
+      fontSize: "1.125rem",
+      "@media (min-width:1000px)": { fontSize: "1.25rem" },
       lineHeight: 1.375,
     },
     h4: {
       fontFamily: headingFontFamily,
       textTransform: "uppercase",
       fontWeight: 700,
-      fontSize: "2rem",
+      fontSize: miliUiTokens.fontSize.section,
+      "@media (min-width:1000px)": { fontSize: miliUiTokens.fontSize.sectionDesktop },
       lineHeight: 1.375,
     },
     h5: {
       fontFamily: miliBodyFontFamily,
       fontWeight: 600,
-      fontSize: "1.5rem",
+      fontSize: miliUiTokens.fontSize.section,
+      "@media (min-width:1000px)": { fontSize: miliUiTokens.fontSize.sectionDesktop },
       lineHeight: 1.375,
     },
     h6: {
       fontFamily: miliBodyFontFamily,
       fontWeight: 600,
-      fontSize: "1.25rem",
+      fontSize: miliUiTokens.fontSize.section,
+      "@media (min-width:1000px)": { fontSize: miliUiTokens.fontSize.sectionDesktop },
       lineHeight: 1.375,
     },
     h7: {
@@ -382,10 +465,7 @@ export const baseThemeOptions = {
     },
   },
 
-  zIndex: {
-    appBar: 1200,
-    drawer: 1100,
-  },
+  zIndex: miliUiTokens.zIndex,
 };
 
 // ✅ CREATE THE THEME

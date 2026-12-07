@@ -13,8 +13,8 @@ test("cutlery is offered and submitted only for food orders", () => {
   assert.match(sidebar, /\{getCurrentModuleType\(\) === ModuleTypes\.FOOD && \(/);
   assert.doesNotMatch(sidebar, /getCurrentModuleType\(\) !== ModuleTypes\.GROCERY && \(/);
   assert.match(sidebar, /addCutlery: getCurrentModuleType\(\) === ModuleTypes\.FOOD && addCutlery/);
-  assert.match(checkout, /formData\.append\("cutlery", currentModuleType === ModuleTypes\.FOOD/);
-  assert.match(checkout, /const resolvedCutlery = currentModuleType === ModuleTypes\.FOOD/);
+  assert.match(checkout, /formData\.append\(\s*"cutlery",\s*currentModuleType === ModuleTypes\.FOOD/);
+  assert.match(checkout, /const resolvedCutlery =\s*currentModuleType === ModuleTypes\.FOOD/);
 });
 
 test("reel streaming bypasses Nginx Laravel /api route", async () => {

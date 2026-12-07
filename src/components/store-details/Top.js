@@ -51,6 +51,7 @@ import CustomPageBreadCrumb from "components/common/CustomPageBreadCrumb";
 import BogoBanner from "components/bogo/BogoBanner";
 import BogoStoreOffersDrawer from "components/store-details/BogoStoreOffersDrawer";
 import { formatStoreName } from "utils/georgianText";
+import { formatDeliveryTime, formatLocalizedDate } from "helper-functions/localeFormatters.mjs";
 
 const PageBackground = styled(Box)(() => ({
   width: "100%",
@@ -246,7 +247,7 @@ const Top = (props) => {
   const [openAnnouncementModal, setOpenAnnouncementModal] = useState(false);
   const dispatchRedux = useDispatch();
   const isSmall = useMediaQuery(theme.breakpoints.down("md"));
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { data: storeCouponData } = useGetStoreCouponList(storeDetails?.id);
   const rawApiCoupons = Array.isArray(storeCouponData?.data)
@@ -715,7 +716,7 @@ const Top = (props) => {
                         textAlign: "center",
                       }}
                     >
-                      {storeDetails?.delivery_time}
+                      {formatDeliveryTime(storeDetails?.delivery_time, i18n.resolvedLanguage ?? i18n.language)}
                     </Typography>
                     <Typography
                       sx={{
@@ -1013,8 +1014,8 @@ const Top = (props) => {
               body:
                 coupon?.start_date && expireDate
                   ? `${t("Valid from")} ${
-                      coupon.start_date
-                    } - ${expireDate}. ${t(
+                      formatLocalizedDate(coupon.start_date, i18n.resolvedLanguage ?? i18n.language)
+                    } – ${formatLocalizedDate(expireDate, i18n.resolvedLanguage ?? i18n.language)}. ${t(
                       "Minimum order"
                     )} ${getAmountWithSign(coupon?.min_purchase)}.`
                   : `${t("Minimum order")} ${getAmountWithSign(

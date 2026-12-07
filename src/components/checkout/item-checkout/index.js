@@ -10,7 +10,15 @@ import {
 } from "api-manage/api-error-response/ErrorResponses";
 import { GoogleApi } from "api-manage/hooks/react-query/googleApi";
 import { useOfflinePayment } from "api-manage/hooks/react-query/offlinePayment/useOfflinePayment";
-import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
+import {
+  getCurrentModuleId,
+  getCurrentModuleType,
+} from "helper-functions/getCurrentModuleType";
+import {
+  getCheckoutIdempotencyKey,
+  KEEPZ_CHECKOUT_KEY,
+} from "helper-functions/keepzPaymentState.mjs";
+import { useKeepzPaymentContext } from "components/payment/KeepzPaymentProvider";
 import { isBogoCartRow } from "helper-functions/bogoCartRow";
 import { isBundleCartRow } from "helper-functions/bundleCartRow";
 import { getStoresOrRestaurants } from "helper-functions/getStoresOrRestaurants";
@@ -179,6 +187,8 @@ const ItemCheckout = (props) => {
   const dispatch = useDispatch();
   const { t } = useTranslation();
   const guest_id = getGuestId();
+  const keepzPayment = useKeepzPaymentContext();
+  const submittingOrder = useRef(false);
   const { method } = router.query;
   const formik = useFormik({
     initialValues: {
@@ -207,7 +217,7 @@ const ItemCheckout = (props) => {
     const resolvedStoreId = sid || storeId;
     if (moduleId && resolvedStoreId) {
       localStorage.removeItem(
-        `monthly_subscribe_${moduleId}_${resolvedStoreId}`,
+        `monthly_subscribe_${moduleId}_${resolvedStoreId}`
       );
     }
   };
@@ -277,7 +287,7 @@ const ItemCheckout = (props) => {
     {
       retry: 1,
       enabled: Boolean(zoneLookupLatLng?.lat && zoneLookupLatLng?.lng),
-    },
+    }
   );
 
   // `stores/details` no longer returns the store's latitude/longitude, so
@@ -301,7 +311,7 @@ const ItemCheckout = (props) => {
       onError: onErrorResponse,
       // Avoids flashing the delivery-fee Skeleton on every address/order-type edit.
       keepPreviousData: true,
-    },
+    }
   );
 
   // Present the same axios-ish shape downstream whichever source we used, so
@@ -317,7 +327,7 @@ const ItemCheckout = (props) => {
   const tempDistance = handleDistance(
     distanceData?.data,
     { latitude: storeData?.latitude, longitude: storeData?.longitude },
-    address,
+    address
   );
   useEffect(() => {
     setDDistance(Number(distanceData?.data?.distanceMeters) / 1000);
@@ -336,10 +346,62 @@ const ItemCheckout = (props) => {
   const handleChange = (event) => {
     setDayNumber(event.target.value);
   };
+  const handleOrderMutationError = (error) => {
+    const code = error?.response?.data?.errors?.[0]?.code;
+    if (["idempotency_key_reused", "checkout_in_progress"].includes(code)) {
+      // Never rotate a disputed key and create another financial order.
+      toast.error(
+        t(
+          "Checkout is still being checked. Review your orders before trying again."
+        )
+      );
+      if (keepzPayment?.hasPending) keepzPayment.resume();
+      else keepzPayment?.discover();
+      return;
+    }
+    const errors = error?.response?.data?.errors;
+    if (
+      !error?.response ||
+      error.response.status >= 500 ||
+      !Array.isArray(errors) ||
+      errors.length === 0
+    ) {
+      toast.error(
+        t("Payment status is unavailable. Check again before retrying.")
+      );
+      return;
+    }
+    errors.forEach((item) =>
+      toast.error(t(item.message), { position: "bottom-right" })
+    );
+  };
   //order post api
   const { mutate: orderMutation, isLoading: orderLoading } = useMutation(
     "order-place",
-    OrderApi.placeOrder,
+    (order) => {
+      const scope = `${getCurrentModuleId()}:${storeId}:${
+        token
+          ? `user:${customerData?.data?.id ?? profileInfo?.id ?? "unresolved"}`
+          : "guest"
+      }`;
+      const key = getCheckoutIdempotencyKey(window.localStorage, scope, () =>
+        window.crypto.randomUUID()
+      );
+      return OrderApi.placeOrder(order, {
+        headers: {
+          "Idempotency-Key": key,
+          "X-Mili-Checkout-Client": "web",
+          ...(paymentMethod === "keepz" ? { "X-Mili-Checkout-Gateway": "keepz" } : {}),
+        },
+        withCredentials: true,
+        timeout: 45000,
+      });
+    },
+    {
+      onSettled: () => {
+        submittingOrder.current = false;
+      },
+    }
   );
   const userOnSuccessHandler = (res) => {};
   const { isLoading: customerLoading, data: customerData } = useQuery(
@@ -348,7 +410,7 @@ const ItemCheckout = (props) => {
     {
       onSuccess: userOnSuccessHandler,
       onError: onSingleErrorResponse,
-    },
+    }
   );
 
   useEffect(() => {
@@ -369,7 +431,7 @@ const ItemCheckout = (props) => {
       cartList,
       couponDiscount,
       storeData?.tax,
-      storeData,
+      storeData
     );
     setTaxAmount(taxAmount);
   }, [cartList, couponDiscount, storeData]);
@@ -379,7 +441,7 @@ const ItemCheckout = (props) => {
       cartList,
       couponDiscount,
       taxAmount,
-      storeData,
+      storeData
     );
     setTotalOrderAmount(total_order_amount);
   }, [cartList, couponDiscount, taxAmount]);
@@ -399,7 +461,7 @@ const ItemCheckout = (props) => {
       } catch (error) {
         toast.error(
           error?.response?.data?.message ||
-            t("Failed to process offline payment"),
+            t("Failed to process offline payment")
         );
       }
     }
@@ -476,7 +538,7 @@ const ItemCheckout = (props) => {
       Object.entries(summaryParams || {}).map(([key, value]) => [
         AREA_ZIP_BACKEND_KEY[key] ?? key,
         value,
-      ]),
+      ])
     );
 
   // profileInfo has no `.name` field — it's `f_name`/`l_name` (see
@@ -522,7 +584,7 @@ const ItemCheckout = (props) => {
       Object.entries(getAreaZipOrderParams(areaZip.summaryParams)).forEach(
         ([key, value]) => {
           formData.append(key, value);
-        },
+        }
       );
 
       formData.append("store_id", storeData?.id);
@@ -536,12 +598,12 @@ const ItemCheckout = (props) => {
       formData.append("discount_amount", getProductDiscount(productList));
       formData.append(
         "distance",
-        handleDistance(distanceData?.data, originData, address),
+        handleDistance(distanceData?.data, originData, address)
       );
       if (orderType !== "take_away") {
         formData.append(
           "delivery_duration",
-          parseInt(distanceData?.data?.duration, 10) || 0,
+          parseInt(distanceData?.data?.duration, 10) || 0
         );
       }
       formData.append("order_amount", totalAmount);
@@ -556,7 +618,7 @@ const ItemCheckout = (props) => {
       formData.append("guest_id", guestId);
       formData.append(
         "is_buy_now",
-        page === "buy_now" || page === "campaign" ? 1 : 0,
+        page === "buy_now" || page === "campaign" ? 1 : 0
       );
       formData.append("house", token ? address?.house : guestUserInfo?.house);
       formData.append("floor", token ? address?.floor : guestUserInfo?.floor);
@@ -567,7 +629,7 @@ const ItemCheckout = (props) => {
           ? address?.contact_person_name
             ? address?.contact_person_name
             : profileFullName
-          : guestUserInfo?.contact_person_name,
+          : guestUserInfo?.contact_person_name
       );
       formData.append(
         "contact_person_number",
@@ -575,7 +637,7 @@ const ItemCheckout = (props) => {
           ? address?.contact_person_number
             ? address?.contact_person_number
             : profileInfo?.phone
-          : `+${guestUserInfo?.contact_person_number}`,
+          : `+${guestUserInfo?.contact_person_number}`
       );
       formData.append(
         "contact_person_email",
@@ -583,11 +645,11 @@ const ItemCheckout = (props) => {
           ? address?.contact_person_email
             ? address?.contact_person_email
             : profileInfo?.email
-          : guestUserInfo?.contact_person_email,
+          : guestUserInfo?.contact_person_email
       );
       if (prescriptionImages?.length > 0) {
         const filterBinaryImages = prescriptionImages.filter(
-          (img) => !img.name,
+          (img) => !img.name
         );
         const filterUrlImages = prescriptionImages.filter((img) => img.name);
         filterBinaryImages?.length &&
@@ -605,10 +667,16 @@ const ItemCheckout = (props) => {
           : 0
         : 0;
       formData.append("extra_packaging_amount", resolvedPackagingAmount);
-      formData.append("cutlery", currentModuleType === ModuleTypes.FOOD && (cartPrefs?.addCutlery || cutlery) ? 1 : 0);
+      formData.append(
+        "cutlery",
+        currentModuleType === ModuleTypes.FOOD &&
+          (cartPrefs?.addCutlery || cutlery)
+          ? 1
+          : 0
+      );
       formData.append(
         "unavailable_item_note",
-        cartPrefs?.unavailableChoice ?? unavailable_item_note ?? "",
+        cartPrefs?.unavailableChoice ?? unavailable_item_note ?? ""
       );
       if (cartPrefs?.monthlySubscribe) {
         formData.append("monthly_subscribe", 1);
@@ -618,7 +686,11 @@ const ItemCheckout = (props) => {
       formData.append("password", formik.values.password);
       return formData;
     } else {
-      const resolvedCutlery = currentModuleType === ModuleTypes.FOOD && (cartPrefs?.addCutlery || cutlery) ? 1 : 0;
+      const resolvedCutlery =
+        currentModuleType === ModuleTypes.FOOD &&
+        (cartPrefs?.addCutlery || cutlery)
+          ? 1
+          : 0;
       const resolvedUnavailableNote =
         cartPrefs?.unavailableChoice ?? unavailable_item_note;
       const resolvedPackagingAmount = cartPrefs?.extraPackaging
@@ -661,7 +733,7 @@ const ItemCheckout = (props) => {
             ? address?.contact_person_number
               ? address?.contact_person_number
               : profileInfo?.phone
-            : `${guestUserInfo?.contact_person_number}`,
+            : `${guestUserInfo?.contact_person_number}`
         ),
         contact_person_email: token
           ? address?.contact_person_email
@@ -713,6 +785,11 @@ const ItemCheckout = (props) => {
   }, [cartList, campaignItemList, couponDiscount, storeData]);
 
   const handlePlaceOrder = () => {
+    if (submittingOrder.current || orderLoading) return;
+    if (keepzPayment?.hasPending) {
+      keepzPayment.resume();
+      return;
+    }
     const itemsList = page === "campaign" ? campaignItemList : cartList;
     const isAvailable =
       storeData?.schedule_order && getCurrentModuleType() === ModuleTypes.FOOD
@@ -733,6 +810,13 @@ const ItemCheckout = (props) => {
           let carts = handleProductList(productList, totalQty);
           const handleSuccessSecond = (response) => {
             if (response?.data) {
+              if (paymentMethod !== "keepz") {
+                try {
+                  localStorage.removeItem(KEEPZ_CHECKOUT_KEY);
+                } catch {
+                  /* storage unavailable */
+                }
+              }
               if (token) {
                 dispatch(setOrderDetailsModal(true));
               }
@@ -747,10 +831,11 @@ const ItemCheckout = (props) => {
                   response?.data?.order_id
                 }&customer_id=${
                   customerData?.data?.id ?? guest_id
-                }&payment_platform=web&callback=${encodeURIComponent(callBackUrl)}&payment_method=${paymentMethod}`;
+                }&payment_platform=web&callback=${encodeURIComponent(
+                  callBackUrl
+                )}&payment_method=${paymentMethod}`;
                 localStorage.setItem("totalAmount", totalAmount);
                 clearMonthlySubKey(storeId);
-                dispatch(setClearCart());
                 window.location.assign(url);
               } else if (paymentMethod === "wallet") {
                 toast.success(response?.data?.message);
@@ -766,15 +851,10 @@ const ItemCheckout = (props) => {
           };
           if (carts?.length > 0) {
             let order = handleOrderMutationObject(carts, productList);
+            submittingOrder.current = true;
             orderMutation(order, {
               onSuccess: handleSuccessSecond,
-              onError: (error) => {
-                error?.response?.data?.errors?.forEach((item) =>
-                  toast.error(item.message, {
-                    position: "bottom-right",
-                  }),
-                );
-              },
+              onError: handleOrderMutationError,
             });
           }
         }
@@ -784,6 +864,20 @@ const ItemCheckout = (props) => {
           let carts = handleProductList(productList, totalQty);
           const handleSuccess = (response) => {
             if (response?.data) {
+              if (paymentMethod === "keepz") {
+                // Keep cart/guest identity and the SAME order until the server
+                // confirms payment/cancel. Closing the sheet is UI-only.
+                keepzPayment?.openForOrder(
+                  response.data.order_id,
+                  getCurrentModuleId()
+                );
+                return;
+              }
+              try {
+                localStorage.removeItem(KEEPZ_CHECKOUT_KEY);
+              } catch {
+                /* storage unavailable */
+              }
               if (token) {
                 // dispatch(setOrderDetailsModal(true));
               } else {
@@ -796,9 +890,9 @@ const ItemCheckout = (props) => {
                         ? address?.contact_person_number
                           ? address?.contact_person_number
                           : profileInfo?.phone
-                        : `${guestUserInfo?.contact_person_number}`,
+                        : `${guestUserInfo?.contact_person_number}`
                     ),
-                  }),
+                  })
                 );
                 dispatch(setOrderDetailsModalOpen(true));
                 dispatch(setGuestUserInfo(null));
@@ -822,14 +916,12 @@ const ItemCheckout = (props) => {
                   ? `${window.location.origin}/profile?page=${page}`
                   : `${window.location.origin}/home`;
                 const customerId =
-                  customerData?.data?.id ??
-                  response?.data?.user_id ??
-                  guest_id;
+                  customerData?.data?.id ?? response?.data?.user_id ?? guest_id;
                 const url = `${baseUrl}/payment-mobile?order_id=${
                   response?.data?.order_id
-                }&customer_id=${
-                  customerId
-                }&payment_platform=${payment_platform}&callback=${encodeURIComponent(callBackUrl)}&payment_method=${paymentMethod}`;
+                }&customer_id=${customerId}&payment_platform=${payment_platform}&callback=${encodeURIComponent(
+                  callBackUrl
+                )}&payment_method=${paymentMethod}`;
                 localStorage.setItem("totalAmount", totalAmount);
                 dispatch(setGuestUserInfo(null));
                 dispatch(setOrderDetailsModal(true));
@@ -849,9 +941,9 @@ const ItemCheckout = (props) => {
                         ? address?.contact_person_number
                           ? address?.contact_person_number
                           : profileInfo?.phone
-                        : `${guestUserInfo?.contact_person_number}`,
+                        : `${guestUserInfo?.contact_person_number}`
                     ),
-                  }),
+                  })
                 );
                 //setOrderSuccess(true);
                 //setOfflineCheck(true);
@@ -862,7 +954,7 @@ const ItemCheckout = (props) => {
                     query: { page: page, method: "offline" },
                   },
                   undefined,
-                  { shallow: true },
+                  { shallow: true }
                 );
               } else {
                 setOrderId(response?.data?.order_id);
@@ -874,9 +966,9 @@ const ItemCheckout = (props) => {
                         ? address?.contact_person_number
                           ? address?.contact_person_number
                           : profileInfo?.phone
-                        : `${guestUserInfo?.contact_person_number}`,
+                        : `${guestUserInfo?.contact_person_number}`
                     ),
-                  }),
+                  })
                 );
                 clearMonthlySubKey(storeId);
                 setOrderSuccess(true);
@@ -886,26 +978,21 @@ const ItemCheckout = (props) => {
           };
           if (carts?.length > 0) {
             let order = handleOrderMutationObject(carts, productList);
+            submittingOrder.current = true;
             orderMutation(order, {
               onSuccess: handleSuccess,
-              onError: (error) => {
-                error?.response?.data?.errors?.forEach((item) =>
-                  toast.error(item.message, {
-                    position: "bottom-right",
-                  }),
-                );
-              },
+              onError: handleOrderMutationError,
             });
           }
         } catch (error) {
-          console.log({ error });
+          handleOrderMutationError(error);
         }
       }
     } else {
       toast.error(
         t(
-          "One or more item is not available for the chosen preferable schedule time.",
-        ),
+          "One or more item is not available for the chosen preferable schedule time."
+        )
       );
     }
   };
@@ -917,7 +1004,7 @@ const ItemCheckout = (props) => {
     toast.error(
       getCurrentModuleType() === "food"
         ? t("Restaurant is closed. Try again later.")
-        : t("Store is closed. Try again later."),
+        : t("Store is closed. Try again later.")
     );
   //totalAmount
   const handlePlaceOrderBasedOnAvailability = () => {
@@ -933,7 +1020,7 @@ const ItemCheckout = (props) => {
         } else {
           toast.error(
             `${t(cod_exceeds_message)} ${getAmountWithSign(codLimit)}`,
-            { duration: 5000 },
+            { duration: 5000 }
           );
         }
       } else {
@@ -955,7 +1042,7 @@ const ItemCheckout = (props) => {
       const todayInNumber = moment().weekday();
       let isOpen = false;
       let filteredSchedules = schedules.filter(
-        (item) => item.day === todayInNumber,
+        (item) => item.day === todayInNumber
       );
       let isAvailableNow = [];
 
@@ -975,6 +1062,16 @@ const ItemCheckout = (props) => {
     }
   };
   const placeOrder = () => {
+    if (submittingOrder.current || orderLoading) return;
+    if (keepzPayment?.hasPending) {
+      toast(
+        t(
+          "Your unpaid order is saved. Continue payment instead of placing it again."
+        )
+      );
+      keepzPayment.resume();
+      return;
+    }
     // The server refused to quote this delivery (e.g. an area/zip the zone no
     // longer covers). The fee reads 0 out of the empty payload, so placing here
     // would bill a price the server never agreed — stop instead.
@@ -1023,7 +1120,7 @@ const ItemCheckout = (props) => {
           },
         },
         undefined,
-        { shallow: false },
+        { shallow: false }
       );
     }
   };
@@ -1155,7 +1252,7 @@ const ItemCheckout = (props) => {
   }, [paymentMethod]);
 
   const currentZoneInfo = zoneData?.zone_data?.find(
-    (item) => item.id === storeData?.zone_id,
+    (item) => item.id === storeData?.zone_id
   );
 
   const handleBadWeatherUi = (zoneWiseData) => {
@@ -1220,7 +1317,7 @@ const ItemCheckout = (props) => {
   const isZoneDigital = useMemo(() => {
     const zoneDigitalMatch = getDigitalMethodFromZone(
       storeData?.zone_id,
-      zoneData,
+      zoneData
     );
     return {
       ...zoneDigitalMatch,
@@ -1239,7 +1336,7 @@ const ItemCheckout = (props) => {
     ) {
       setPaymentMethod(configData?.active_payment_method_list[0]?.gateway);
       setPaymentMethodImage(
-        configData?.active_payment_method_list[0]?.gateway_image_full_url,
+        configData?.active_payment_method_list[0]?.gateway_image_full_url
       );
     }
   };
@@ -1543,7 +1640,7 @@ const ItemCheckout = (props) => {
                 reject={notAgreeToPartial}
                 colorTitle={t("Want to pay partially with wallet?")}
                 title={t(
-                  "You do not have sufficient balance to pay full amount via wallet.",
+                  "You do not have sufficient balance to pay full amount via wallet."
                 )}
               />
             </CustomModal>

@@ -2,6 +2,7 @@ import MainApi from "../../../MainApi";
 import { bogo_cart_add_api } from "../../../ApiRoutes";
 import { getApiContent } from "../../../getApiContent";
 import { useMutation, useQueryClient } from "react-query";
+import { notifyCartAdded } from "helper-functions/globalCart.mjs";
 
 // POST /customer/cart/bogo/add — body: { bundle_id, quantity, guest_id }.
 // `quantity` is the number of whole bundles; every buy/free member is
@@ -16,6 +17,7 @@ export default function useAddBogoToCart() {
   const queryClient = useQueryClient();
   return useMutation("add-bogo-cart", addData, {
     onSuccess: () => {
+      notifyCartAdded();
       queryClient.invalidateQueries("cart-groups");
       queryClient.invalidateQueries("cart-itemss");
       queryClient.invalidateQueries("cart-discount-eligibility");

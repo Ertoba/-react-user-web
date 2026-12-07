@@ -108,8 +108,8 @@
 }
 
 :root {
-    --mili-font-body: 'Noto Sans Georgian', 'MILI Cyrillic';
-    --mili-font-caps: 'Noto Sans Georgian', 'MILI Cyrillic';
+    --mili-font-body: 'Noto Sans Georgian', 'MILI Cyrillic', system-ui, sans-serif;
+    --mili-font-caps: var(--mili-font-body);
 }
 
 html,
@@ -118,7 +118,6 @@ body {
     padding: 0;
     width: 100%;
     max-width: 100%;
-    overflow-x: hidden;
     font-family: var(--mili-font-body);
     font-synthesis: style;
     line-height: 1.5;
@@ -129,7 +128,6 @@ body {
 #__next {
     width: 100%;
     max-width: 100%;
-    overflow-x: clip;
 }
 
 h1,
@@ -183,7 +181,10 @@ a {
     box-sizing: border-box;
 }
 
-@media (max-width: 767px) {
+/* Actual editable input text must be >=16 CSS px on iOS to avoid focus zoom.
+   Keep this one compatibility override for legacy inline/sx input sizes, but
+   respect a user-increased root size; placeholders inherit the same value. */
+@media (max-width: 749.95px) {
 
     input,
     input[type="email"],
@@ -196,7 +197,6 @@ a {
     textarea,
     select,
     [contenteditable="true"],
-    .MuiInputBase-root,
     .MuiInputBase-input,
     .MuiOutlinedInput-input,
     .MuiFilledInput-input,
@@ -204,14 +204,14 @@ a {
     .react-tel-input .form-control,
     .react-tel-input input.form-control,
     .PhoneInputInput {
-        font-size: 16px !important;
+        font-size: max(1rem, 16px) !important;
     }
 
     input::placeholder,
     textarea::placeholder,
     .MuiInputBase-input::placeholder,
     .react-tel-input .form-control::placeholder {
-        font-size: 16px !important;
+        font-size: inherit !important;
     }
 
     .MuiInputBase-root input,
@@ -220,7 +220,7 @@ a {
     .MuiAutocomplete-input,
     .MuiSelect-select,
     [role="textbox"] {
-        font-size: 16px !important;
+        font-size: max(1rem, 16px) !important;
         line-height: 1.4 !important;
     }
 }

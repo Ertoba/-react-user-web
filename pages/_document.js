@@ -9,7 +9,7 @@ class CustomDocument extends Document {
     const { analyticsConfig = {} } = this.props;
 
     return (
-      <Html lang="en">
+      <Html lang="ka">
         <Head>
           <script
             dangerouslySetInnerHTML={{

@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Divider,
   Grid,
   Skeleton,
@@ -19,6 +20,8 @@ import {
   CustomBoxFullWidth,
   CustomStackFullWidth,
 } from "styled-components/CustomStyles.style";
+import { miliUiTokens } from "theme/ui-tokens.mjs";
+import { calendarDateKey, formatLocalizedDate } from "helper-functions/localeFormatters.mjs";
 
 // ── Tab values ────────────────────────────────────────────────────────────────
 const TAB_ALL = "all";
@@ -51,9 +54,9 @@ const Shimmer = () => {
                     height={isSmall ? 100 : 72}
                   />
                   <Stack width="100%" spacing={0.5}>
-                    <Skeleton variant="text" width="200px" height={20} />
-                    <Skeleton variant="text" width="130px" height={20} />
-                    <Skeleton variant="text" width="130px" height={20} />
+                    <Skeleton variant="text" width="100%" sx={{ maxWidth: 200 }} height={20} />
+                    <Skeleton variant="text" width="75%" sx={{ maxWidth: 130 }} height={20} />
+                    <Skeleton variant="text" width="75%" sx={{ maxWidth: 130 }} height={20} />
                   </Stack>
                 </Stack>
                 {!isSmall && (
@@ -83,7 +86,7 @@ const ProfileOrdersList = ({
   offset,
   setOffset,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const allCount = ordersData?.total_size ?? 0;
   const displayOrders = ordersData?.orders || [];
@@ -93,9 +96,7 @@ const ProfileOrdersList = ({
     const groups = [];
     const map = new Map();
     (orders ?? []).forEach((order) => {
-      const day = order?.created_at
-        ? new Date(order.created_at).toDateString()
-        : "Unknown";
+      const day = calendarDateKey(order?.created_at) || "Unknown";
       if (!map.has(day)) {
         map.set(day, []);
         groups.push({ day, orders: map.get(day) });
@@ -106,18 +107,13 @@ const ProfileOrdersList = ({
   };
 
   const formatDayLabel = (dayString) => {
-    if (!dayString || dayString === "Unknown") return dayString;
-    const date = new Date(dayString);
-    const today = new Date();
+    if (!dayString || dayString === "Unknown") return t("Order Date");
+    const today = calendarDateKey(new Date());
     const yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return t("Today");
-    if (date.toDateString() === yesterday.toDateString()) return t("Yesterday");
-    return date.toLocaleDateString(undefined, {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (dayString === today) return t("Today");
+    if (dayString === calendarDateKey(yesterday)) return t("Yesterday");
+    return formatLocalizedDate(dayString, i18n.resolvedLanguage ?? i18n.language, { month: "long" });
   };
 
   // Tab definitions — `text` and `count` are kept separate so the count can
@@ -152,8 +148,9 @@ const ProfileOrdersList = ({
         p: {
           xs: "16px",
           md: "24px",
-          backgroundColor: { xs: "background.default", md: "background.paper" },
         },
+        minWidth: 0,
+        backgroundColor: { xs: "background.default", md: "background.paper" },
       }}
     >
       {/* ── Tab bar ── */}
@@ -166,16 +163,24 @@ const ProfileOrdersList = ({
           zIndex: 1,
         }}
       >
-        <Stack direction="row" alignItems="center" gap="8px">
+        <Stack direction="row" alignItems="stretch" gap={1} flexWrap="wrap" sx={{ minWidth: 0 }}>
           {tabs.map((tab) => {
             const isActive = activeFilterTab === tab.key;
             return (
-              <Box
+              <Button
                 key={tab.key}
                 onClick={() => onFilterTabChange(tab)}
+                aria-pressed={isActive}
+                variant="text"
                 sx={{
-                  px: "16px",
-                  height: "40px",
+                  px: { xs: 1, md: 2 },
+                  py: 1,
+                  minHeight: miliUiTokens.control.mobile,
+                  height: "auto",
+                  minWidth: 0,
+                  flex: { xs: "1 1 auto", md: "0 1 auto" },
+                  maxWidth: "100%",
+                  borderRadius: 0,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -191,14 +196,16 @@ const ProfileOrdersList = ({
                 <Typography
                   component="span"
                   sx={{
-                    fontSize: { xs: "14px", md: "18px" },
+                    fontSize: miliUiTokens.fontSize.body,
                     fontWeight: isActive ? 700 : 400,
                     color: isActive ? "primary.main" : "neutral.500",
-                    lineHeight: 1.2,
-                    letterSpacing: "-0.54px",
-                    whiteSpace: "nowrap",
+                    lineHeight: 1.5,
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
                     fontVariantNumeric: "tabular-nums",
                     display: "inline-flex",
+                    flexWrap: "wrap",
+                    justifyContent: "center",
                     alignItems: "center",
                     gap: "4px",
                   }}
@@ -214,7 +221,7 @@ const ProfileOrdersList = ({
                     `(${tab.count})`
                   )}
                 </Typography>
-              </Box>
+              </Button>
             );
           })}
         </Stack>
@@ -250,12 +257,12 @@ const ProfileOrdersList = ({
                   />
                   <Typography
                     sx={{
-                      fontSize: { xs: "14px", md: "18px" },
+                      fontSize: miliUiTokens.fontSize.body,
                       fontWeight: 700,
                       color: "neutral.500",
-                      lineHeight: 1.1,
-                      letterSpacing: "-0.54px",
-                      whiteSpace: "nowrap",
+                      lineHeight: 1.5,
+                      textAlign: "center",
+                      overflowWrap: "anywhere",
                     }}
                   >
                     {formatDayLabel(day)}

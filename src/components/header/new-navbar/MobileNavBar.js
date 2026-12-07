@@ -13,7 +13,7 @@ import { t } from "i18next";
 import toast from "react-hot-toast";
 
 import AddressReselectPopover from "../top-navbar/address-reselect/AddressReselectPopover";
-import AllCartDrawer from "./AllCartDrawer";
+import { GlobalCartInlineAction } from "./GlobalCartAction";
 import { getModule } from "helper-functions/getLanguage";
 import MobileSearchOverlay from "./MobileSearchOverlay";
 import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
@@ -83,7 +83,6 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
   }));
   const { cartList } = useSelector((state) => state.cart);
 
-  const [cartOpen, setCartOpen] = useState(false);
   const [taxiOpen, setTaxiOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [addressPopoverOpen, setAddressPopoverOpen] = useState(false);
@@ -132,13 +131,13 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
     localStorage.setItem("location", address?.address);
     localStorage.setItem(
       "currentLatLng",
-      JSON.stringify({ lat: address?.lat, lng: address?.lng }),
+      JSON.stringify({ lat: address?.lat, lng: address?.lng })
     );
     if (address.zone_ids && address.zone_ids.length > 0) {
       localStorage.setItem("zoneid", JSON.stringify(address.zone_ids));
       const isRental = getModule()?.module_type === "rental";
       toast.success(
-        t(`New ${isRental ? "Pickup" : "Delivery"} address selected.`),
+        t(`New ${isRental ? "Pickup" : "Delivery"} address selected.`)
       );
       setAddressPopoverOpen(false);
     }
@@ -266,7 +265,7 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
     router.push(
       { pathname: "/home", query: { module: moduleIdentifier } },
       undefined,
-      { shallow: isHome },
+      { shallow: isHome }
     );
   };
 
@@ -394,7 +393,7 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
           "html.mobile-nav-collapsed &": {
             boxShadow: `0px 1px 2px ${alpha(
               theme.palette.common.black,
-              0.1,
+              0.1
             )}, 0px 1px 2px ${alpha(theme.palette.common.black, 0.05)}`,
           },
         }}
@@ -498,14 +497,17 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
               </Box>
 
               {/* Cart — monochrome stroke icon */}
-              {getCurrentModuleType() === ModuleTypes.PARCEL ? null : (
+              {getCurrentModuleType() ===
+              ModuleTypes.PARCEL ? null : getCurrentModuleType() !==
+                ModuleTypes.RENTAL ? (
+                <GlobalCartInlineAction />
+              ) : (
                 <IconButton
                   onClick={() => {
                     if (getCurrentModuleType() === ModuleTypes.RENTAL) {
                       setTaxiOpen(true);
                       return;
                     }
-                    setCartOpen(true);
                   }}
                   sx={{
                     width: 36,
@@ -597,8 +599,8 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
                         color: isActive
                           ? theme.palette.neutral[1050]
                           : isDark
-                            ? theme.palette.text.secondary
-                            : "#757575",
+                          ? theme.palette.text.secondary
+                          : "#757575",
                         fontWeight: isActive ? 600 : 400,
                         fontSize: "14px",
                         borderRadius: "8px 8px 0 0",
@@ -779,13 +781,6 @@ const MobileNavBar = ({ configData, location, setOpenSignIn }) => {
             </Box>
           )}
       </Box>
-
-      <AllCartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cartData={cartList}
-        refetch={cartListRefetch}
-      />
 
       {taxiOpen && (
         <TaxiView

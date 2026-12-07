@@ -8,6 +8,7 @@ import { CustomBoxFullWidth } from "styled-components/CustomStyles.style";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Slider from "react-slick";
+import { miliUiTokens } from "theme/ui-tokens.mjs";
 import "slick-carousel/slick/slick.css";
 
 const SliderWrapper = styled(CustomBoxFullWidth)(({ theme }) => ({
@@ -107,11 +108,10 @@ const TrendingItemsSection = () => {
           ) : (
             <Typography
               sx={{
-                fontSize: { xs: "20px", sm: "24px" },
+                fontSize: { xs: miliUiTokens.fontSize.section, sm: miliUiTokens.fontSize.sectionDesktop },
                 fontWeight: 700,
                 color: "neutral.1050",
-                lineHeight: 1.1,
-                letterSpacing: "-1.2px",
+                lineHeight: 1.4,
               }}
             >
               {t("Trending Items")}

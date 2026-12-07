@@ -1,4 +1,5 @@
 import { getApiContent } from "api-manage/getApiContent";
+import { baseUrl } from "api-manage/MainApi";
 
 /**
  * Digital-payment endpoints answer with the gateway URL the browser has to be
@@ -15,7 +16,9 @@ import { getApiContent } from "api-manage/getApiContent";
  */
 
 const isUrlLike = (value: string) =>
-  /^(https?:)?\/\//i.test(value) || value.startsWith("/");
+  !/[\\\u0000-\u0020]/.test(value) &&
+  !value.startsWith("//") &&
+  (/^https:\/\//i.test(value) || value.startsWith("/"));
 
 const pickLink = (value: unknown): string | undefined => {
   if (typeof value === "string") {
@@ -26,7 +29,7 @@ const pickLink = (value: unknown): string | undefined => {
   }
   if (value && typeof value === "object") {
     const link = (value as { redirect_link?: unknown }).redirect_link;
-    if (typeof link === "string" && link.trim()) return link.trim();
+    if (typeof link === "string" && isUrlLike(link.trim())) return link.trim();
   }
   return undefined;
 };
@@ -56,12 +59,41 @@ export const followPaymentRedirect = (
   link: string,
   router?: { push: (url: string) => void }
 ) => {
-  if (typeof window === "undefined" || !link) return;
-  if (link.startsWith("/") && router) {
-    router.push(link);
-    return;
+  if (typeof window === "undefined" || !isUrlLike(link)) return false;
+  let destination: URL;
+  try {
+    destination = new URL(link, window.location.origin);
+    const apiOrigin = baseUrl
+      ? new URL(baseUrl, window.location.origin).origin
+      : window.location.origin;
+    const allowed = [window.location.origin, apiOrigin, "https://app.keepz.me"];
+    if (
+      !allowed.includes(destination.origin) ||
+      destination.username ||
+      destination.password
+    )
+      return false;
+    // Local fixture/dev HTTP is permitted only on its own configured origin.
+    if (
+      destination.protocol !== "https:" &&
+      !/^(localhost|127\.0\.0\.1)$/.test(destination.hostname)
+    )
+      return false;
+  } catch {
+    return false;
   }
-  window.location.href = link;
+  if (
+    destination.origin === window.location.origin &&
+    link.startsWith("/") &&
+    router
+  ) {
+    router.push(
+      `${destination.pathname}${destination.search}${destination.hash}`
+    );
+    return true;
+  }
+  window.location.assign(destination.href);
+  return true;
 };
 
 export default getRedirectLink;

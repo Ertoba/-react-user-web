@@ -3,34 +3,35 @@ import { alpha, Button, Card, Typography, useTheme } from "@mui/material";
 import { Stack } from "@mui/system";
 import { getAmountWithSign } from "helper-functions/CardHelpers";
 import { useTranslation } from "react-i18next";
-import { CouponStyle } from "styled-components/CustomStyles.style";
 import CustomImageContainer from "../CustomImageContainer";
 import amountDiscount from "./assets/amountDiscount.png";
 import freeDelivery from "./assets/freeDelivery.png";
 import couponImagePercentage from "./assets/couponPer.png";
-import CouponVector from "./CouponVector";
 import CouponButtonComponent from "./CouponButtonComponent";
-import moment from "moment/moment";
+import { miliUiTokens } from "theme/ui-tokens.mjs";
+import { formatLocalizedDate } from "helper-functions/localeFormatters.mjs";
 
 export const CouponButtonStyle = styled(Button)(({ theme }) => ({
-  width: "111px",
+  width: "auto",
+  minWidth: 0,
+  maxWidth: "100%",
+  minHeight: miliUiTokens.control.mobile,
   border: "1px  dotted",
   borderColor: theme.palette.primary.main,
   borderRadius: "5px",
   textAlign: "center",
   backgroundColor: alpha(theme.palette.primary.main, 0.2),
-  padding: "5px 10px",
-  fontSize: "12px",
-  [theme.breakpoints.down("md")]: {
-    fontSize: "11px",
-    padding: "2px 5px",
-  },
+  padding: theme.spacing(1, 1.5),
+  fontSize: miliUiTokens.fontSize.body,
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+  lineHeight: 1.5,
 }));
 
 const Coupon = (props) => {
-  const { coupon, isLoading, setCopy, copy } = props;
+  const { coupon, setCopy, copy } = props;
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
 
   const couponType = (coupon) => {
@@ -65,13 +66,16 @@ const Coupon = (props) => {
       );
     }
     if (coupon?.coupon_type === "default") {
-      return (
-        <>
-          {coupon?.coupon_type} {coupon?.store && `(${coupon?.store?.name})`}
-        </>
-      );
+      // "default" is an internal scope, not a customer-facing coupon type.
+      return coupon?.store?.name ?? null;
     }
+    return coupon?.store?.name ?? null;
   };
+
+  const formatValidityDate = (value) =>
+    formatLocalizedDate(value, i18n.resolvedLanguage ?? i18n.language);
+  const startsOn = formatValidityDate(coupon?.start_date);
+  const endsOn = formatValidityDate(coupon?.end_date);
   const imageHandler = () => {
     if (coupon?.coupon_type === "free_delivery") {
       return (
@@ -106,55 +110,73 @@ const Coupon = (props) => {
     <Card
       elevation={9}
       sx={{
-        padding: ".5rem",
-        boxShadow: `0px 2px 10px -3px ${(theme) =>
-          alpha(theme.palette.primary.main, 0.1)}`,
+        p: { xs: 1.5, md: 2 },
+        minWidth: 0,
+        width: "100%",
+        boxShadow: `0px 2px 10px -3px ${alpha(theme.palette.primary.main, 0.1)}`,
         backgroundColor: theme.palette.neutral[100],
         backdropFilter: "blur(5px)",
       }}
     >
-      <Stack alignItems="center" direction="row">
-        <Stack alignItems="center" justifyContent="center" width="220px">
+      <Stack alignItems="stretch" direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+        <Stack alignItems="center" justifyContent="center" spacing={0.5}
+          sx={{ minWidth: 0, flex: "1 1 0", textAlign: "center" }}>
           {imageHandler()}
           <Typography
             fontWeight="bold"
-            fontSize={{ xs: "14px", md: "18px" }}
-            mt="8px"
+            fontSize={{ xs: miliUiTokens.fontSize.price, md: miliUiTokens.fontSize.priceDesktop }}
+            sx={{ lineHeight: 1.4, overflowWrap: "anywhere" }}
           >
             {coupon?.coupon_type === "free_delivery"
               ? t("Free Delivery")
               : coupon?.discount_type === "percent"
-              ? `${coupon?.discount} %`
+              ? `${coupon?.discount}%`
               : getAmountWithSign(coupon?.discount)}
-            {coupon?.coupon_type === "free_delivery" ? "" : t("Off")}
           </Typography>
-          <Typography fontSize="10px" color={theme.palette.neutral[500]}>
+          {coupon?.coupon_type !== "free_delivery" && (
+            <Typography variant="body2">{t("Off")}</Typography>
+          )}
+          <Typography variant="body2" color={theme.palette.neutral[500]}
+            sx={{ overflowWrap: "anywhere" }}>
             {couponType(coupon)}
           </Typography>
         </Stack>
-        <CouponStyle>
-          <CouponVector />
-        </CouponStyle>
         <Stack
-          spacing={0.5}
-          padding="8px"
+          spacing={1}
           justifyContent="center"
           alignItems="center"
-          width="100%"
+          sx={{
+            minWidth: 0,
+            flex: "1 1 0",
+            textAlign: "center",
+            pt: { xs: 1.5, sm: 0 },
+            pl: { xs: 0, sm: 1.5 },
+            borderTop: { xs: "1px dashed", sm: "none" },
+            borderLeft: { xs: "none", sm: "1px dashed" },
+            borderColor: "divider",
+          }}
         >
           <CouponButtonComponent
-            couponTitle={coupon.title}
+            couponTitle={coupon?.title}
             value={coupon?.code}
             setCopy={setCopy}
             copy={copy}
           />
-          <Typography fontSize={{ xs: "10px", md: "12px" }} fontWeight="500">
-            {moment(coupon?.start_date)?.format("DD MMM, YYYY")} {t("to")}{" "}
-            {moment(coupon?.end_date)?.format("DD MMM, YYYY")}
-          </Typography>
-          {/*<Typography fontSize={{ xs: "8px", md: "10px" }}>*/}
-          {/*  Available from 8:30 AM - 4:30 PM{" "}*/}
-          {/*</Typography>*/}
+          {(startsOn || endsOn) && (
+            <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>
+              {startsOn}{startsOn && endsOn ? ` ${t("to")} ` : ""}{endsOn}
+            </Typography>
+          )}
+          {Number(coupon?.min_purchase) > 0 && (
+            <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>
+              {t("Minimum Order")}: {getAmountWithSign(coupon.min_purchase)}
+            </Typography>
+          )}
+          {Number(coupon?.max_discount) > 0 && coupon?.discount_type === "percent" && (
+            <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>
+              {t("Max Discount")}: {getAmountWithSign(coupon.max_discount)}
+            </Typography>
+          )}
         </Stack>
       </Stack>
     </Card>

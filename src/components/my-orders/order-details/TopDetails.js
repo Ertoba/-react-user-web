@@ -12,7 +12,7 @@ import { onErrorResponse } from "api-manage/api-error-response/ErrorResponses";
 import { GoogleApi } from "api-manage/hooks/react-query/googleApi";
 import StatusBadge from "components/common/StatusBadge";
 import CustomFormatedTime from "components/date/CustomFormatedTime";
-import moment from "moment";
+import { formatLocalizedDate } from "helper-functions/localeFormatters.mjs";
 import EstimatedArrival from "components/my-orders/order-details/EstimatedArrival";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -68,15 +68,13 @@ const TopDetails = (props) => {
     setPaymentFailedData,
     isBooking,
   } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const { orderDetailsModal, offlineInfoStep } = useSelector(
     (state) => state.offlinePayment
   );
-  console.log({ orderDetailsModal });
   const { profileInfo } = useSelector((state) => state.profileInfo);
-  console.log({ profileInfo });
   const isSmall = useMediaQuery(theme.breakpoints.down("md"));
   const isServiceBooking =
     isBooking === true || trackData?.module_type === "service";
@@ -188,7 +186,8 @@ const TopDetails = (props) => {
   const failedOrderPlace = () => {
     // trackData (trackOrderData) is order-only and comes back empty for a
     // booking — the booking's real payload (incl. payment_method) is `data`.
-    const currentPaymentMethod = data?.payment_method ?? trackData?.payment_method;
+    const currentPaymentMethod =
+      data?.payment_method ?? trackData?.payment_method;
     const isSameCashMethod =
       (paymentMethod === "cash_on_delivery" ||
         paymentMethod === "cash_after_service") &&
@@ -304,7 +303,7 @@ const TopDetails = (props) => {
               marginLeft="5px"
               color={theme.palette.neutral[700]}
             >
-              {moment(trackData?.created_at)?.format("DD MMM, YYYY h:mm A")}
+              {formatLocalizedDate(trackData?.created_at, i18n.resolvedLanguage ?? i18n.language, { includeTime: true, timeFormat: configData?.timeformat })}
             </Typography>
           </Typography> */}
 
@@ -376,7 +375,12 @@ const TopDetails = (props) => {
               )}
           </Stack>
 
-          <Stack direction="column" alignItems="flex-start" spacing={0.5} sx={{ mt: 1 }}>
+          <Stack
+            direction="column"
+            alignItems="flex-start"
+            spacing={0.5}
+            sx={{ mt: 1 }}
+          >
             <Typography
               fontSize={{ xs: "11px", md: "12px" }}
               fontWeight="500"
@@ -390,11 +394,12 @@ const TopDetails = (props) => {
                 marginLeft="5px"
                 color={theme.palette.neutral[700]}
               >
-                {moment(
+                {formatLocalizedDate(
                   isServiceBooking
                     ? data?.created_at ?? trackData?.created_at
-                    : trackData?.created_at
-                )?.format("DD MMM, YYYY")}
+                    : trackData?.created_at,
+                  i18n.resolvedLanguage ?? i18n.language
+                )}
               </Typography>
             </Typography>
 
@@ -415,7 +420,10 @@ const TopDetails = (props) => {
                   >
                     <CustomFormatedTime date={data.schedule_at} />
                     {", "}
-                    {moment(data.schedule_at).format("DD MMM YYYY")}
+                    {formatLocalizedDate(
+                      data.schedule_at,
+                      i18n.resolvedLanguage ?? i18n.language
+                    )}
                   </Typography>
                 </Typography>
               </Stack>
