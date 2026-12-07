@@ -11,6 +11,9 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4318",
     locale: "en-US",
     timezoneId: "Asia/Tbilisi",
+    // The isolated runner owns this loopback-only allowlist proxy. Do not use
+    // page.route(): it disables cache and changes native reload behavior.
+    proxy: { server: "http://127.0.0.1:4320" },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

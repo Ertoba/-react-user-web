@@ -1,10 +1,11 @@
 # MILI — authoritative final context (V4.2)
 
-> Current audit snapshot: **2026-12-07, application sources PUSHED — RELEASE ON HOLD, NOT DEPLOYED**.
+> Current audit snapshot: **2026-12-07, Backend b626f1b and React 509278a LIVE; Customer AAB v60 NEXT**.
 > Owner approved the Dec 6 audit implementation, relevant main pushes and safe
 > Backend/React production deployment. Latest sequence is explicit: **tests →
 > Git main → Backend/React production verification → Android AAB build LAST**.
-> No Android rebuild has started for this operation. Audit scope is React
+> Owner confirmed the final Android rebuild is **Customer ONLY**. Vendor/Courier
+> remain unchanged. No Android rebuild has started for this operation. Audit scope is React
 > WEB-001–024 plus described Flutter Customer items; **APP-006 is SKIPPED by
 > the owner's explicit instruction**, not invented or counted fixed. Broader
 > Flutter UI redesign, licensing/activation imports, unsafe iframe bypass and
@@ -35,29 +36,63 @@
 > React final Node suite **102/102 PASS**, TypeScript PASS, and the local
 > production-mode Next.js build **PASS** (compiled in 2.4 minutes). This was a
 > validation build under the MILI repository, not a new production runtime.
-> React remote CI for the new source is not certified here. The completed
-> browser fixture matrix is **24 PASS /
-> 4 FAIL / 0 skipped** (WebKit reload/review and Firefox reload/unsafe-link action).
-> A speculative pagehide-only request guard did not fix WebKit and was removed.
-> Failed tests are not waived. Real PSP, full-route/device/zoom acceptance and
-> legacy mobile ID-only ownership migration remain OPEN release gates.
-> Keepz test configuration fields exist, but a test encryption envelope could
-> not be built. No provider order/payment or DB mutation was created by probes;
-> valid sandbox parameters were requested securely, never in chat/Git.
-> Production is still Backend **/var/www/mili-release-d9b7a23** and React
-> **mili-react-f6968b3** (read-only server check Dec 6 18:49:58 UTC). No new
-> production backup, migration, scheduler activation, runtime switch, Android
-> AAB/APK/APKS/IPA, Play upload or publication occurred for this audit.
+> React server revalidation also passed **102 units, TypeScript, production build**.
+> Final production-mode browser matrix: **32/32 PASS / 0 skipped / 0 flaky**,
+> eight synthetic scenarios on Chromium desktop, WebKit iPhone, Firefox desktop
+> and Chromium320. Strict pageerror and DOM/unhandled-rejection checks stayed on.
+> Old 24/28 dev failures were traced to a QA API-routing mismatch: selectedModule
+> cookie caused Next middleware redirects, whereas production Nginx sends API
+> traffic directly to Laravel. The runner now mirrors that ordering with real
+> loopback HTTP; the review-action polling race was corrected in the test.
+> No app behavior/error assertion was weakened; the speculative pagehide guard
+> was removed. This is not all-route, physical-device, bank/3DS or performance
+> certification. Full-route/device/zoom and
+> financial acceptance are not certified. Legacy mobile ID-only access predates
+> this release; independent scoped review found no newly introduced bypass.
+> It remains an explicitly unresolved security issue, with installed native
+> contracts preserved rather than a silent forced migration.
+> Owner clarified on Dec 7 that Keepz does not provide Sandbox access and
+> instructed work to continue without it. **Owner will test live payments**;
+> the agent must not create/charge/refund/cancel real provider payments for QA.
+> Test configuration/failed envelope probes are historical, not a current blocker.
+> Backend is now **/var/www/mili-release-b626f1b**, switched and verified
+> **04:44:40–04:44:51 UTC**. All **4,149 runtime/database blobs match Git**.
+> Sole additive migration ran: 408 present files Ran / ledger 409 / zero Pending;
+> 218 tables, new reservation table empty at switch, no historical backfill.
+> Queue/Reverb use PHP8.3 and the new physical CWD; public config/home/admin
+> HTTP200 and unauthenticated payment checks HTTP401/404 passed. Real provider
+> calls were not used. Preserved rollback baseline: **mili-release-d9b7a23**;
+> rollback requires reservation/receipt compatibility review, not a blind switch.
+> New verified backup: **mili-db-prechange-20261207-audit-043535.sql.gz**,
+> 217 pre-migration tables / 1,780,510 bytes / mode0600 / SHA256
+> **d5cceed51001a78781b01b1deb091a28722956d65005d504b198bb0b9ced43ee**.
+> React is now **/var/www/store_react-release-509278a**, PM2 **mili-react-509278a**,
+> port **3003**, routed and publicly verified **10:24:54–10:24:58 UTC**. The
+> full archive is exact pushed 509278a (app source 1179009); subsequent QA/docs
+> changes do not change application code. **2,015 tracked source blobs match**,
+> except the named protected env configuration; package/yarn lock unchanged,
+> independently installed physical dependencies. Compiled MainApi and server
+> origins are exactly **https://mili.ge**, MILI_QA=0, no fixture API rewrite.
+> SSR / /home /checkout and **46 static assets** passed both private and public
+> HTTP checks. Nginx changed only the single React upstream 3002→3003; old
+> **mili-react-f6968b3 / 3002** remains the immediate hot rollback (not 3001).
+> Play preflight **10:22:51 UTC** confirmed Customer max59, package ge.mili.customer,
+> and matching upload certificate **FE:B2:A5:92:67:A9:0F:78:9D:8E:97:C5:48:BB:2A:70:F9:7F:3E:15:0C:EB:74:8B:73:56:D3:65:EA:F4:94:EB**.
+> Planned Customer AAB is **4.2.0+60**, exact Customer main076db5c, existing signing
+> run20261107-upload-reset. No new APK/APKS/IPA, Play upload or publication yet.
 > Detailed per-ID source/evidence/pending acceptance is in the
 > [Dec 6 audit register](Documentation/operations/audit-implementation-20261206.md).
 > New web retained carts require BOTH the web-client and Keepz-gateway headers;
 > other digital gateways keep the old clear-cart contract. Native legacy Keepz
 > is enrolled on its known intent, not blanket digital-order placement.
 > All work remains under MILI. QA: `build-workspace/qa/20261206-keepz-web/`;
-> production preparation: `build-workspace/production/backend/20261206-audit/`.
+> production preparation: `build-workspace/production/backend/20261207-audit/`
+> and `build-workspace/production/react/20261207-audit/`.
 > Future production Android builds/artifacts must use the separate existing
 > `build-workspace/production/android/` and `artifacts/production/android/`
 > roots; debug remains `build-workspace/debug/android/` and `artifacts/debug/android/`.
+> Customer production work/artifact run is **20261207-customer-audit** under
+> those roots. No Android release build starts before the verified deployments.
 > The dated Dec 2/3 evidence below is historical, not this audit's release result.
 >
 > Current catalog result: **2026-12-03, electronics catalog additions COMPLETE**.

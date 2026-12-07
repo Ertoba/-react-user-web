@@ -1,71 +1,44 @@
 import { expect, test } from "@playwright/test";
-const store = {
-  id: 1,
-  slug: "qa-store",
-  name: "Fixture shop",
-  module_id: 1,
-  module_type: "grocery",
-  logo_full_url: "http://127.0.0.1:4319/fixture.svg",
-  delivery_time: "20-30 min",
-  active: true,
-  open: 1,
-};
-const item = {
-  id: 1,
-  name: "Fixture item",
-  module_id: 1,
-  module_type: "grocery",
-  store_id: 1,
-  image_full_url: "http://127.0.0.1:4319/fixture.svg",
-  price: 12.5,
-  stock: 50,
-  variations: [],
-  food_variations: [],
-  addons: [],
-};
-const cartItem = {
-  id: 1,
-  item_id: 1,
-  item,
-  quantity: 1,
-  price: 12.5,
-  variation: [],
-  add_on_ids: [],
-  add_on_qtys: [],
-};
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "http://127.0.0.1:4318",
-  "Access-Control-Allow-Credentials": "true",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "accept, content-type, authorization, moduleid, latitude, longitude, zoneid, x-localization, x-software-id, x-mili-checkout-client, idempotency-key, ngrok-skip-browser-warning",
-  "Access-Control-Max-Age": "600",
-};
-const preflight = async (route) => {
-  if (route.request().method() !== "OPTIONS") return false;
-  await route.fulfill({ status: 204, headers: corsHeaders });
-  return true;
+const fixture = async (request, data?, action = "state") => {
+  const response =
+    data === undefined
+      ? await request.get("http://127.0.0.1:4319/__fixture/state")
+      : await request.post(`http://127.0.0.1:4319/__fixture/${action}`, {
+          data,
+        });
+  expect(response.ok()).toBe(true);
+  return response.json();
 };
 const runtimeErrors = new WeakMap();
 
 // Run ONLY against the local QA fixture build (never an actual production
 // customer/order). Every payment endpoint and hosted navigation is mocked.
 test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
-  test.beforeEach(async ({ page, baseURL }, testInfo) => {
+  test.beforeEach(async ({ page, baseURL, request }, testInfo) => {
     test.skip(
       !/^http:\/\/(127\.0\.0\.1|localhost):4318/.test(baseURL || ""),
       "Requires the isolated .qa mock API/build on port 4318"
     );
+    await fixture(request, {}, "reset");
     const errors = [];
     runtimeErrors.set(page, errors);
-    page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("**/*", async (route) => {
-      const host = new URL(route.request().url()).hostname;
-      if (["localhost", "127.0.0.1"].includes(host)) return route.continue();
-      return route.abort("blockedbyclient");
-    });
+    page.on("pageerror", (error) =>
+      errors.push({ name: error.name, message: error.message })
+    );
     await page.addInitScript(
       ({ pending }) => {
+        const saveRuntime = (kind, message) => {
+          const key = "mili.qa.runtime.errors";
+          const errors = JSON.parse(sessionStorage.getItem(key) || "[]");
+          errors.push({ kind, message });
+          sessionStorage.setItem(key, JSON.stringify(errors));
+        };
+        window.addEventListener("error", (event) =>
+          saveRuntime("error", event.message)
+        );
+        window.addEventListener("unhandledrejection", (event) =>
+          saveRuntime("unhandledrejection", String(event.reason))
+        );
         localStorage.setItem(
           "module",
           JSON.stringify({
@@ -103,7 +76,17 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
   });
 
   test.afterEach(async ({ page }, testInfo) => {
+    const domErrors = await page
+      .evaluate(() =>
+        JSON.parse(sessionStorage.getItem("mili.qa.runtime.errors") || "[]")
+      )
+      .catch(() => null);
+    await testInfo.attach("runtime-errors.json", {
+      body: JSON.stringify({ pageErrors: runtimeErrors.get(page), domErrors }),
+      contentType: "application/json",
+    });
     if (testInfo.status === "passed") {
+      expect(domErrors, "No DOM errors/unhandled rejections").toEqual([]);
       expect(
         runtimeErrors.get(page) || [],
         "No uncaught/hydration errors in fixture flow"
@@ -117,31 +100,14 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
 
   test("X closes UI without cancellation; explicit cancel confirms once", async ({
     page,
+    request,
   }) => {
-    let cancels = 0;
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      const path = new URL(route.request().url()).pathname;
-      const cancel = path.endsWith("/cancel");
-      if (cancel) cancels += 1;
-      await route.fulfill({
-        headers: corsHeaders,
-        json: {
-          order_id: 901,
-          state: cancel ? "canceled" : "active",
-          order_status: cancel ? "canceled" : "failed",
-          payment_status: "unpaid",
-          amount: 15.5,
-          currency: "GEL",
-        },
-      });
-    });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("button", { name: "Close payment window" })
     ).toBeVisible();
     await page.getByRole("button", { name: "Close payment window" }).click();
-    expect(cancels).toBe(0);
+    expect((await fixture(request)).counts.cancel).toBe(0);
     expect(
       await page.evaluate(() =>
         Boolean(localStorage.getItem("mili.keepz.pending.v1"))
@@ -150,13 +116,13 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await page.getByRole("button", { name: /Continue payment.*901/ }).click();
     await page.getByRole("button", { name: "Cancel unpaid order" }).click();
     await page.getByRole("button", { name: "Keep order", exact: true }).click();
-    expect(cancels).toBe(0);
+    expect((await fixture(request)).counts.cancel).toBe(0);
     await page.getByRole("button", { name: "Cancel unpaid order" }).click();
     await page.getByRole("button", { name: "Confirm cancellation" }).click();
     await expect(
       page.getByText("Payment canceled", { exact: true })
     ).toBeVisible();
-    expect(cancels).toBe(1);
+    expect((await fixture(request)).counts.cancel).toBe(1);
     expect(
       await page.evaluate(() => localStorage.getItem("mili.keepz.pending.v1"))
     ).toBe(null);
@@ -164,69 +130,42 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
 
   test("refresh/focus recover same order; query success cannot override backend pending", async ({
     page,
+    request,
   }) => {
-    let reads = 0;
-    let paid = false;
-    let creates = 0;
-    await page.route("**/api/v1/customer/order/place", async (route) => {
-      creates += 1;
-      await route.abort();
+    await page.goto("/home?module=grocery&status=success", {
+      waitUntil: "domcontentloaded",
     });
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      reads += 1;
-      await route.fulfill({
-        headers: corsHeaders,
-        json: {
-          order_id: 901,
-          state: paid ? "paid" : "active",
-          payment_status: paid ? "paid" : "unpaid",
-          order_status: "failed",
-          amount: 15.5,
-          currency: "GEL",
-        },
-      });
-    });
-    await page.goto("/home?module=grocery&status=success", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
-    expect(creates).toBe(0);
+    expect((await fixture(request)).counts.orderPlace).toBe(0);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
-    paid = true;
+    await fixture(request, {
+      status: { order_id: 901, state: "paid", payment_status: "paid" },
+    });
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(
       page.getByText("Payment confirmed", { exact: true })
     ).toBeVisible();
-    expect(reads).toBeGreaterThanOrEqual(3);
-    expect(creates).toBe(0);
+    const counters = (await fixture(request)).counts;
+    expect(counters.status).toBeGreaterThanOrEqual(3);
+    expect(counters.orderPlace).toBe(0);
   });
 
-  test("unknown/offline remains pending and unsafe hosted URL cannot navigate", async ({
+  test("unsafe hosted URL cannot navigate or discard the pending order", async ({
     page,
+    request,
   }) => {
-    let canonical = "active";
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      const intent = route.request().url().endsWith("/intent");
-      await route.fulfill({
-        headers: corsHeaders,
-        json: intent
-          ? {
-              order_id: 901,
-              checkout_url: "https://app.keepz.me.evil.test/pay",
-              amount: 15.5,
-              currency: "GEL",
-            }
-          : {
-              order_id: 901,
-              state: canonical,
-              payment_status: canonical === "review" ? "paid" : "unpaid",
-            },
-      });
+    await fixture(request, {
+      intent: {
+        order_id: 901,
+        checkout_url: "https://app.keepz.me.evil.test/pay",
+        amount: 15.5,
+        currency: "GEL",
+      },
     });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
     await page
@@ -245,19 +184,10 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
 
   test("canonical unknown and literal review never permit another payment", async ({
     page,
+    request,
   }) => {
-    let state = "unknown";
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      await route.fulfill({
-        headers: corsHeaders,
-        json: {
-          order_id: 901,
-          state,
-          payment_status: state === "review" ? "paid" : "unpaid",
-          provider_status: state === "review" ? "SUCCESS" : null,
-        },
-      });
+    await fixture(request, {
+      status: { order_id: 901, state: "unknown", payment_status: "unpaid" },
     });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
     await expect(
@@ -269,8 +199,20 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await expect(
       page.getByRole("button", { name: "Continue securely with Keepz" })
     ).toBeDisabled();
-    state = "review";
+    const reads = (await fixture(request)).counts.status;
     await page.getByRole("button", { name: "Check payment status" }).click();
+    await expect
+      .poll(async () => (await fixture(request)).counts.status)
+      .toBeGreaterThan(reads);
+    await fixture(request, {
+      status: {
+        order_id: 901,
+        state: "review",
+        payment_status: "paid",
+        provider_status: "SUCCESS",
+      },
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(
       page.getByText("Payment changed or refunded. Check your order.", {
         exact: true,
@@ -291,29 +233,9 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
 
   test("Cart has one global action and badge sums server quantities across refresh", async ({
     page,
+    request,
   }) => {
-    let quantity = 2;
-    await page.route("**/api/v1/customer/cart/get-all**", async (route) => {
-      if (await preflight(route)) return;
-      await route.fulfill({
-        headers: corsHeaders,
-        json: [
-          {
-            store,
-            carts: [
-              { ...cartItem, module_id: 1, quantity },
-              {
-                ...cartItem,
-                id: 2,
-                item: { ...item, id: 2 },
-                module_id: 1,
-                quantity: 3,
-              },
-            ],
-          },
-        ],
-      });
-    });
+    await fixture(request, { cartQuantity: 2 });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
     const action = page.getByRole("button", {
       name: "View cart: 5",
@@ -323,7 +245,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await expect(page.locator("[data-global-cart-target]:visible")).toHaveCount(
       1
     );
-    quantity = 4;
+    await fixture(request, { cartQuantity: 4 });
     await action.click();
     await expect(page.getByText("All Cart", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -338,89 +260,41 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
 
   test("closing during a delayed intent never navigates or cancels the order", async ({
     page,
+    request,
   }) => {
-    let intents = 0;
-    let cancels = 0;
-    let release;
-    let finished = false;
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      const pathname = new URL(route.request().url()).pathname;
-      if (pathname.endsWith("/cancel")) cancels += 1;
-      if (pathname.endsWith("/intent")) {
-        intents += 1;
-        await new Promise((resolve) => {
-          release = resolve;
-        });
-        try {
-          await route.fulfill({
-            headers: corsHeaders,
-            json: {
-              order_id: 901,
-              checkout_url: "https://app.keepz.me/pay?fixture=delayed",
-              amount: 15.5,
-              currency: "GEL",
-            },
-          });
-        } catch {
-          /* the browser correctly aborted its request on close */
-        } finally {
-          finished = true;
-        }
-      } else
-        await route.fulfill({
-          headers: corsHeaders,
-          json: { order_id: 901, state: "active", payment_status: "unpaid" },
-        });
-    });
+    await fixture(request, { delayIntent: true });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
     await page
       .getByRole("button", { name: "Continue securely with Keepz" })
       .click();
-    await expect.poll(() => intents).toBe(1);
+    await expect
+      .poll(async () => (await fixture(request)).counts.intent)
+      .toBe(1);
     await page.getByRole("button", { name: "Close payment window" }).click();
-    release();
-    await expect.poll(() => finished).toBe(true);
+    await fixture(request, {}, "release");
+    await expect
+      .poll(async () => (await fixture(request)).counts.intentFinished)
+      .toBe(1);
     await expect(
       page.getByRole("button", { name: /Continue payment.*901/ })
     ).toBeVisible();
-    expect(cancels).toBe(0);
+    expect((await fixture(request)).counts.cancel).toBe(0);
     expect(new URL(page.url()).hostname).toMatch(/127\.0\.0\.1|localhost/);
   });
   test("auth transition discovers a saved server order without creating or preparing another", async ({
     page,
+    request,
   }) => {
-    let authenticated = false;
-    let recoveries = 0;
-    let mutations = 0;
-    await page.route("**/api/v1/customer/order-payment/**", async (route) => {
-      if (await preflight(route)) return;
-      const pathname = new URL(route.request().url()).pathname;
-      if (route.request().method() !== "GET") mutations += 1;
-      if (pathname.endsWith("/recoverable")) {
-        recoveries += 1;
-        await route.fulfill({
-          headers: corsHeaders,
-          json: authenticated
-            ? { recoverable: true, order_id: 901, module_id: 1 }
-            : { recoverable: false },
-        });
-      } else
-        await route.fulfill({
-          headers: corsHeaders,
-          json: { order_id: 901, state: "active", payment_status: "unpaid" },
-        });
-    });
-    await page.route("**/api/v1/customer/order/place", async (route) => {
-      mutations += 1;
-      await route.abort();
-    });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
-    await expect.poll(() => recoveries).toBeGreaterThanOrEqual(1);
+    await expect
+      .poll(async () => (await fixture(request)).counts.recoverable)
+      .toBeGreaterThanOrEqual(1);
     await expect(
       page.getByRole("button", { name: "Close payment window" })
     ).toHaveCount(0);
-    authenticated = true;
+    await fixture(request, {
+      recoverable: { recoverable: true, order_id: 901, module_id: 1 },
+    });
     await page.evaluate(() => {
       localStorage.setItem("token", "fixture-auth-token");
       window.dispatchEvent(new Event("focus"));
@@ -429,8 +303,9 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
-    expect(recoveries).toBeLessThanOrEqual(3);
-    expect(mutations).toBe(0);
+    const counters = (await fixture(request)).counts;
+    expect(counters.recoverable).toBeLessThanOrEqual(3);
+    expect(counters.mutations).toBe(0);
     expect(
       await page.evaluate(
         () =>
@@ -438,5 +313,28 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
             ?.orderId
       )
     ).toBe("901");
+  });
+
+  test("direct same-origin transport survives reload without route fulfillment", async ({
+    page,
+    request,
+  }) => {
+    await fixture(request, {
+      status: { order_id: 901, state: "unknown", payment_status: "unpaid" },
+    });
+    await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByText(
+        "Payment status is unavailable. Check again before retrying.",
+        { exact: true }
+      )
+    ).toBeVisible();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByText(
+        "Payment status is unavailable. Check again before retrying.",
+        { exact: true }
+      )
+    ).toBeVisible();
   });
 });
