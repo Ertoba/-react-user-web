@@ -1,5 +1,65 @@
 # MILI — authoritative final context (V4.2)
 
+> Current audit snapshot: **2026-12-07, application sources PUSHED — RELEASE ON HOLD, NOT DEPLOYED**.
+> Owner approved the Dec 6 audit implementation, relevant main pushes and safe
+> Backend/React production deployment. Latest sequence is explicit: **tests →
+> Git main → Backend/React production verification → Android AAB build LAST**.
+> No Android rebuild has started for this operation. Audit scope is React
+> WEB-001–024 plus described Flutter Customer items; **APP-006 is SKIPPED by
+> the owner's explicit instruction**, not invented or counted fixed. Broader
+> Flutter UI redesign, licensing/activation imports, unsafe iframe bypass and
+> production payment experiments remain out of scope.
+> Baseline before this operation: React **9bad26a**, Backend **d9b7a23**,
+> Customer **5f29f10**, all initially clean. Customer is now pushed/remote-verified
+> at **076db5c6e754d759c0d1a5ecfe9cfaca6d1da85a**. Backend application fixes
+> are pushed at **973ccfa**, with test-only follow-ups through remote-verified
+> main **b626f1b035beac622fec781d0092410161f639e2**. React application source is
+> pushed/remote-verified at **117900928bdf887cfe1b4bb4c20b8fd48fef7a74**;
+> subsequent context-only commits do not change that application code. Work includes
+> responsive MUI tokens/order/voucher layouts, localization/date/search states,
+> one shared cart and recoverable web Keepz sheet with iframe DISABLED.
+> Backend work adds order-scoped HttpOnly browser-guest proof, canonical
+> status/retry/explicit cancel, atomic last-unit checks and a new additive
+> reservation ledger/sweep for newly tracked orders only. A 15-minute default
+> is an application policy proposal, NOT a verified Keepz expiry guarantee;
+> unknown/creating provider attempts retain inventory and require reconciliation.
+> No bulk cancellation/adoption of historical orders is authorized/inferred.
+> X/back remain UI-only per the audit; provider cancellation and one-time stock
+> restoration are separate server transitions. Real PSP sandbox, device/3DS
+> acceptance and browser embedding support are NOT certified by mocked tests.
+> Current checks: Customer **874/874 Flutter tests PASS**, CI PASS; analyzer
+> exit 0 with **285 nonfatal warnings/info**, not zero issues. Backend focused
+> **128 tests / 825 assertions PASS**, five applicable application CI workflows
+> PASS at 973ccfa. Actual MySQL 8.0.46 / PHP 8.3.37 concurrency **3 tests / 125
+> assertions PASS, no skips** at b626f1b ([CI evidence](https://github.com/Ertoba/portal-backend/actions/runs/47747844921)).
+> React final Node suite **102/102 PASS**, TypeScript PASS, and the local
+> production-mode Next.js build **PASS** (compiled in 2.4 minutes). This was a
+> validation build under the MILI repository, not a new production runtime.
+> React remote CI for the new source is not certified here. The completed
+> browser fixture matrix is **24 PASS /
+> 4 FAIL / 0 skipped** (WebKit reload/review and Firefox reload/unsafe-link action).
+> A speculative pagehide-only request guard did not fix WebKit and was removed.
+> Failed tests are not waived. Real PSP, full-route/device/zoom acceptance and
+> legacy mobile ID-only ownership migration remain OPEN release gates.
+> Keepz test configuration fields exist, but a test encryption envelope could
+> not be built. No provider order/payment or DB mutation was created by probes;
+> valid sandbox parameters were requested securely, never in chat/Git.
+> Production is still Backend **/var/www/mili-release-d9b7a23** and React
+> **mili-react-f6968b3** (read-only server check Dec 6 18:49:58 UTC). No new
+> production backup, migration, scheduler activation, runtime switch, Android
+> AAB/APK/APKS/IPA, Play upload or publication occurred for this audit.
+> Detailed per-ID source/evidence/pending acceptance is in the
+> [Dec 6 audit register](Documentation/operations/audit-implementation-20261206.md).
+> New web retained carts require BOTH the web-client and Keepz-gateway headers;
+> other digital gateways keep the old clear-cart contract. Native legacy Keepz
+> is enrolled on its known intent, not blanket digital-order placement.
+> All work remains under MILI. QA: `build-workspace/qa/20261206-keepz-web/`;
+> production preparation: `build-workspace/production/backend/20261206-audit/`.
+> Future production Android builds/artifacts must use the separate existing
+> `build-workspace/production/android/` and `artifacts/production/android/`
+> roots; debug remains `build-workspace/debug/android/` and `artifacts/debug/android/`.
+> The dated Dec 2/3 evidence below is historical, not this audit's release result.
+>
 > Current catalog result: **2026-12-03, electronics catalog additions COMPLETE**.
 > Owner authorized category/subcategory additions only in **ტექნიკა / ecommerce /
 > module 5**, and then explicitly approved technical attributes in the shared
