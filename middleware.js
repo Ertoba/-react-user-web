@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCanonicalRedirectUrl } from "./src/utils/middlewareRedirectUrl.mjs";
+import { getKeepzReturnOrderId } from "./src/helper-functions/keepzPaymentState.mjs";
 
 // Define the protected routes
 const protectedRoutes = ["/rental/cart"];
@@ -28,6 +29,22 @@ const excludeModuleRoutes = [
 
 export function middleware(request) {
   const { pathname, searchParams } = request.nextUrl;
+
+  if (
+    pathname === "/checkout" &&
+    request.headers.get("sec-fetch-dest") === "iframe" &&
+    getKeepzReturnOrderId(searchParams.get("keepz_order"))
+  ) {
+    // The parent checks the order through its own session. An empty document
+    // prevents another copy of checkout from mounting inside the payment frame.
+    return new NextResponse("<!doctype html><title>Keepz</title>", {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'",
+      },
+    });
+  }
 
   // Get module parameter from cookie (set on client)
   const moduleFromCookie = request.cookies.get("selectedModule")?.value;

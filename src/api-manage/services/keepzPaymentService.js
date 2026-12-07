@@ -6,8 +6,8 @@ import {
   trustedKeepzCheckoutUrl,
 } from "helper-functions/keepzPaymentState.mjs";
 
-// Keep this exact-origin list in sync with the server-side validator. No iframe
-// or proxy is used, even when the hosted page could happen to load in a frame.
+// The iframe starts on this exact origin. Keep the list in sync with the
+// server-side validator.
 export const KEEPZ_CHECKOUT_ORIGINS = ["https://app.keepz.me"];
 const owner = () =>
   !getToken() && getGuestId() ? { guest_id: getGuestId() } : {};

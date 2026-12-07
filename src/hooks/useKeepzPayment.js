@@ -7,6 +7,7 @@ import { keepzPaymentService } from "api-manage/services/keepzPaymentService";
 import {
   clearPendingKeepz,
   createSingleFlight,
+  getKeepzReturnOrderId,
   isKeepzTerminal,
   keepzPollDelay,
   normalizeKeepzState,
@@ -27,6 +28,7 @@ export default function useKeepzPayment() {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState("unknown");
   const [details, setDetails] = useState(null);
+  const [paymentFrame, setPaymentFrame] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const current = useRef(null);
@@ -62,6 +64,8 @@ export default function useKeepzPayment() {
       const nextState = normalizeKeepzState(payload);
       setState(nextState);
       setDetails((previous) => ({ ...previous, ...payload }));
+      if (isKeepzTerminal(nextState) || ["ready", "failed"].includes(nextState))
+        setPaymentFrame(null);
       if (["paid", "canceled", "expired"].includes(nextState)) {
         try {
           clearPendingKeepz(window.localStorage);
@@ -144,6 +148,7 @@ export default function useKeepzPayment() {
       current.current = saved;
       setHint(saved);
       setDetails(null);
+      setPaymentFrame(null);
       setState("unknown");
       setOpen(true);
       polls.current = 0;
@@ -158,21 +163,34 @@ export default function useKeepzPayment() {
     [acceptStatus, run]
   );
 
-  const continueHosted = useCallback(
+  const openPaymentFrame = useCallback(
     () =>
       run(async (target, signal) => {
         // Recheck with the server before reusing or creating an attempt. The server
         // intent lock remains the authority across tabs/devices and late callbacks.
         const status = await keepzPaymentService.status(target, signal);
         acceptStatus(status, target);
-        const canonical = normalizeKeepzState(status);
-        if (isKeepzTerminal(canonical) || canonical === "failed") return;
+        if (
+          signal.aborted ||
+          current.current !== target ||
+          String(status.order_id) !== target.orderId ||
+          normalizeKeepzState(status) !== "pending"
+        )
+          return;
         const intent = await keepzPaymentService.intent(target, signal);
+        if (signal.aborted || current.current !== target) return;
         setDetails(intent);
-        window.location.assign(intent.checkoutUrl);
+        setPaymentFrame({ orderId: target.orderId, url: intent.checkoutUrl });
+        polls.current = 0;
       }),
     [acceptStatus, run]
   );
+
+  const finishPaymentFrame = useCallback(() => {
+    setPaymentFrame(null);
+    polls.current = 0;
+    refresh();
+  }, [refresh]);
 
   const retry = useCallback(
     () =>
@@ -188,7 +206,6 @@ export default function useKeepzPayment() {
         setDetails(intent);
         setState("pending");
         polls.current = 0;
-        // Explicit second CTA keeps top-level navigation user-controlled.
       }),
     [acceptStatus, run]
   );
@@ -209,8 +226,7 @@ export default function useKeepzPayment() {
   );
 
   const close = useCallback(() => {
-    // Abort only the browser request, never the server order/attempt. A delayed
-    // intent response must not navigate away after the user has closed the UI.
+    // Abort the browser request and close the UI. The order stays recoverable.
     controller.current?.abort();
     setOpen(false);
   }, []);
@@ -346,8 +362,7 @@ export default function useKeepzPayment() {
 
   useEffect(() => {
     if (
-      router.query.keepz_order &&
-      String(router.query.keepz_order) === current.current?.orderId
+      getKeepzReturnOrderId(router.query.keepz_order) === current.current?.orderId
     ) {
       setOpen(true);
       refresh();
@@ -384,7 +399,9 @@ export default function useKeepzPayment() {
     refresh,
     discover,
     openForOrder,
-    continueHosted,
+    frameUrl: paymentFrame?.orderId === hint?.orderId ? paymentFrame?.url : null,
+    openPaymentFrame,
+    finishPaymentFrame,
     retry,
     cancel,
     close,
