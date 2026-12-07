@@ -1,7 +1,16 @@
 import { useTheme } from "@emotion/react";
-import { alpha, Box, Grid, Typography, useMediaQuery } from "@mui/material";
+import {
+  Alert,
+  alpha,
+  Box,
+  Button,
+  Grid,
+  Typography,
+  useMediaQuery,
+} from "@mui/material";
 import { Stack } from "@mui/system";
 import { baseUrl } from "api-manage/MainApi";
+import { getData as getConfig } from "api-manage/hooks/useGetConfigData";
 import { OrderApi } from "api-manage/another-formated-api/orderApi";
 import { ProfileApi } from "api-manage/another-formated-api/profileApi";
 import {
@@ -24,6 +33,7 @@ import { isBundleCartRow } from "helper-functions/bundleCartRow";
 import { getStoresOrRestaurants } from "helper-functions/getStoresOrRestaurants";
 import { getGuestId, getToken } from "helper-functions/getToken";
 import { getAmountWithSign } from "helper-functions/CardHelpers";
+import { getActivePaymentGatewayOptions } from "helper-functions/checkoutPaymentGateways.mjs";
 import moment from "moment/moment";
 import Router from "next/router";
 import React, { useEffect, useMemo, useReducer, useState, useRef } from "react";
@@ -46,7 +56,6 @@ import {
 import {
   formatPhoneNumber,
   getDayNumber,
-  getDigitalMethodFromZone,
   getFinalTotalPrice,
   getInfoFromZoneData,
   getProductDiscount,
@@ -122,6 +131,41 @@ export const deepEqual = (obj1, obj2) => {
   return true;
 };
 
+const getDeliveryCoordinates = (address) => {
+  const lat = address?.latitude ?? address?.lat;
+  const lng = address?.longitude ?? address?.lng;
+  if (lat == null || lng == null || lat === "" || lng === "") return null;
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180 ||
+    (latitude === 0 && longitude === 0)
+  ) return null;
+  return { lat: latitude, lng: longitude };
+};
+
+const getInitialDeliveryAddress = () => {
+  try {
+    const coordinates = getDeliveryCoordinates(
+      JSON.parse(localStorage.getItem("currentLatLng") || "null")
+    );
+    const location = localStorage.getItem("location");
+    return {
+      ...coordinates,
+      latitude: coordinates?.lat,
+      longitude: coordinates?.lng,
+      address:
+        location && !["undefined", "null"].includes(location) ? location : "",
+      address_type: "Selected Address",
+    };
+  } catch {
+    return undefined;
+  }
+};
+
 const ItemCheckout = (props) => {
   const { configData, router, page, cartList, campaignItemList, totalAmount } =
     props;
@@ -133,7 +177,7 @@ const ItemCheckout = (props) => {
   const [quoteUnavailable, setQuoteUnavailable] = useState(false);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [payableAmount, setPayableAmount] = useState(null);
-  const [address, setAddress] = useState(undefined);
+  const [address, setAddress] = useState(getInitialDeliveryAddress);
   const { couponInfo } = useSelector((state) => state.profileInfo);
   const [paymentMethod, setPaymentMethod] = useState("");
   const [numberOfDay, setDayNumber] = useState(getDayNumber(today));
@@ -226,6 +270,16 @@ const ItemCheckout = (props) => {
     refetch,
     isFetching: storeDetailsFetching,
   } = useGetStoreDetails(storeId);
+  const checkoutZoneId = storeData?.zone_id;
+  const {
+    data: paymentConfig,
+    isFetching: paymentConfigFetching,
+    refetch: refetchPaymentConfig,
+  } = useQuery(
+    ["checkout-payment-config", checkoutZoneId, getCurrentModuleId()],
+    () => getConfig(checkoutZoneId),
+    { enabled: Boolean(checkoutZoneId), retry: 1 }
+  );
   // Area / ZIP selection for zones priced that way. Feeds `checkout-summary`
   // (which is what actually moves the fee) and gates Confirm Order.
   const areaZip = useAreaZipSelection({
@@ -258,23 +312,7 @@ const ItemCheckout = (props) => {
     }
   }, [storeId]);
 
-  const currentLatLng = useMemo(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      return JSON.parse(window.localStorage.getItem("currentLatLng") || "null");
-    } catch (error) {
-      return null;
-    }
-  }, []);
-
-  const zoneLookupLatLng =
-    currentLatLng?.lat && currentLatLng?.lng
-      ? currentLatLng
-      : address?.lat && address?.lng
-      ? { lat: address.lat, lng: address.lng }
-      : address?.latitude && address?.longitude
-      ? { lat: address.latitude, lng: address.longitude }
-      : null;
+  const zoneLookupLatLng = getDeliveryCoordinates(address);
   const { data: zoneData } = useQuery(
     ["zoneId", zoneLookupLatLng],
     // GoogleApi.getZoneId hands back the raw axios response (with the v4.2
@@ -286,7 +324,7 @@ const ItemCheckout = (props) => {
     async () => (await GoogleApi.getZoneId(zoneLookupLatLng))?.data,
     {
       retry: 1,
-      enabled: Boolean(zoneLookupLatLng?.lat && zoneLookupLatLng?.lng),
+      enabled: Boolean(zoneLookupLatLng),
     }
   );
 
@@ -412,19 +450,6 @@ const ItemCheckout = (props) => {
       onError: onSingleErrorResponse,
     }
   );
-
-  useEffect(() => {
-    const currentLatLng = JSON.parse(localStorage.getItem("currentLatLng"));
-    const location = localStorage.getItem("location");
-    setAddress({
-      ...currentLatLng,
-      latitude: currentLatLng?.lat,
-      longitude: currentLatLng?.lng,
-      address: location,
-      address_type: "Selected Address",
-    });
-    refetch();
-  }, []);
 
   useEffect(() => {
     const taxAmount = getTaxableTotalPrice(
@@ -605,16 +630,16 @@ const ItemCheckout = (props) => {
           "delivery_duration",
           parseInt(distanceData?.data?.duration, 10) || 0
         );
+        formData.append("address", address?.address);
+        formData.append("address_type", address?.address_type);
+        formData.append("lat", zoneLookupLatLng?.lat);
+        formData.append("latitude", zoneLookupLatLng?.lat);
+        formData.append("lng", zoneLookupLatLng?.lng);
+        formData.append("longitude", zoneLookupLatLng?.lng);
       }
       formData.append("order_amount", totalAmount);
       formData.append("dm_tips", deliveryTip);
 
-      formData.append("address", address?.address);
-      formData.append("address_type", address?.address_type);
-      formData.append("lat", address?.lat);
-      formData.append("latitude", address?.latitude);
-      formData.append("lng", address?.lng);
-      formData.append("longitude", address?.longitude);
       formData.append("guest_id", guestId);
       formData.append(
         "is_buy_now",
@@ -700,7 +725,11 @@ const ItemCheckout = (props) => {
         : 0;
       return {
         cart: JSON.stringify(carts),
-        ...address,
+        ...(orderType !== "take_away" && {
+          ...address,
+          latitude: zoneLookupLatLng?.lat,
+          longitude: zoneLookupLatLng?.lng,
+        }),
         ...getAreaZipOrderParams(areaZip.summaryParams),
         is_buy_now: page === "buy_now" || page === "campaign" ? 1 : 0,
         partial_payment: usePartialPayment,
@@ -1072,6 +1101,17 @@ const ItemCheckout = (props) => {
       keepzPayment.resume();
       return;
     }
+    if (
+      orderType !== "take_away" &&
+      (!zoneLookupLatLng || !address?.address?.trim())
+    ) {
+      toast.error(t("Please select a delivery address."));
+      return;
+    }
+    if (!selectedPaymentAvailable) {
+      toast.error(t("Please select a payment method"));
+      return;
+    }
     // The server refused to quote this delivery (e.g. an area/zip the zone no
     // longer covers). The fee reads 0 out of the empty payload, so placing here
     // would bill a price the server never agreed — stop instead.
@@ -1314,42 +1354,54 @@ const ItemCheckout = (props) => {
     }
   }, [cartPrefs?.extraPackaging]);
 
-  const isZoneDigital = useMemo(() => {
-    const zoneDigitalMatch = getDigitalMethodFromZone(
-      storeData?.zone_id,
-      zoneData
-    );
-    return {
-      ...zoneDigitalMatch,
-      offline_payment: Boolean(configData?.offline_payment_status === 1),
-    };
-  }, [storeData?.zone_id, zoneData, configData?.offline_payment_status]);
-
-  const hasOnlyPaymentMethod = () => {
-    if (
-      !configData?.cash_on_delivery &&
-      configData?.customer_wallet_status !== 1 &&
-      configData?.offline_payment_status !== 1 &&
-      configData?.digital_payment &&
-      configData?.active_payment_method_list?.length === 1 &&
-      isZoneDigital?.digital_payment
-    ) {
-      setPaymentMethod(configData?.active_payment_method_list[0]?.gateway);
-      setPaymentMethodImage(
-        configData?.active_payment_method_list[0]?.gateway_image_full_url
-      );
-    }
+  // The backend prices and validates store orders in the store's zone.
+  // Payment availability does not depend on resolving the delivery address.
+  const isZoneDigital = {
+    cash_on_delivery: Boolean(paymentConfig?.cash_on_delivery),
+    digital_payment: Boolean(paymentConfig?.digital_payment),
+    offline_payment: paymentConfig?.offline_payment_status === 1,
   };
+  const activeGateways = getActivePaymentGatewayOptions(paymentConfig);
+  const walletAvailable =
+    paymentConfig?.customer_wallet_status === 1 &&
+    Boolean(token) &&
+    customerData?.data?.wallet_balance > 0;
+  const offlineAvailable =
+    isZoneDigital.offline_payment && offlinePaymentOptions?.length > 0;
+  const selectedPaymentAvailable =
+    (paymentMethod === "cash_on_delivery" && isZoneDigital.cash_on_delivery) ||
+    (paymentMethod === "wallet" && walletAvailable) ||
+    (paymentMethod === "offline_payment" && offlineAvailable) ||
+    activeGateways.some((gateway) => gateway.gateway === paymentMethod);
+  const hasPaymentOptions =
+    isZoneDigital.cash_on_delivery || walletAvailable ||
+    offlineAvailable || activeGateways.length > 0;
+  const defaultGateway =
+    !walletAvailable && !offlineAvailable && activeGateways.length === 1
+      ? activeGateways[0]
+      : null;
+  const defaultPaymentMethod = isZoneDigital.cash_on_delivery
+    ? "cash_on_delivery"
+    : defaultGateway?.gateway ?? "";
+  const defaultPaymentImage = isZoneDigital.cash_on_delivery
+    ? ""
+    : defaultGateway?.gateway_image_full_url ?? "";
+
+  const paymentOptionsLoading =
+    paymentConfigFetching || storeDetailsFetching ||
+    (isZoneDigital.offline_payment && offlineIsLoading);
 
   useEffect(() => {
-    hasOnlyPaymentMethod();
-  }, [configData, isZoneDigital]);
-
-  useEffect(() => {
-    if (isZoneDigital?.cash_on_delivery && configData?.cash_on_delivery) {
-      setPaymentMethod("cash_on_delivery");
-    }
-  }, [isZoneDigital, configData?.cash_on_delivery]);
+    if (!paymentConfig || usePartialPayment || selectedPaymentAvailable) return;
+    setPaymentMethod(defaultPaymentMethod);
+    setPaymentMethodImage(defaultPaymentImage);
+  }, [
+    paymentConfig,
+    usePartialPayment,
+    selectedPaymentAvailable,
+    defaultPaymentMethod,
+    defaultPaymentImage,
+  ]);
 
   useEffect(() => {
     if (isInitialCartRender.current) {
@@ -1469,12 +1521,12 @@ const ItemCheckout = (props) => {
                 />
               )}
 
-              {zoneData && (
+              {hasPaymentOptions ? (
                 <AddPaymentMethod
                   setPaymentMethod={setPaymentMethod}
                   paymentMethod={paymentMethod}
                   zoneData={zoneData}
-                  configData={configData}
+                  configData={paymentConfig}
                   orderType={orderType}
                   usePartialPayment={usePartialPayment}
                   offlinePaymentOptions={offlinePaymentOptions}
@@ -1494,6 +1546,28 @@ const ItemCheckout = (props) => {
                   changeAmount={changeAmount}
                   setChangeAmount={setChangeAmount}
                 />
+              ) : (
+                <Alert
+                  severity={paymentConfig || paymentOptionsLoading ? "info" : "warning"}
+                  action={
+                    !paymentConfig && !paymentOptionsLoading && storeId && (
+                      <Button
+                        color="inherit"
+                        onClick={() =>
+                          checkoutZoneId ? refetchPaymentConfig() : refetch()
+                        }
+                      >
+                        {t("Retry")}
+                      </Button>
+                    )
+                  }
+                >
+                  {paymentOptionsLoading
+                    ? t("Loading payment methods...")
+                    : paymentConfig
+                    ? t("No payment methods are available for this store.")
+                    : t("Could not load payment methods.")}
+                </Alert>
               )}
 
               <Grid item md={12} xs={12}></Grid>

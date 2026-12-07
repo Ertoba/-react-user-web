@@ -8,7 +8,9 @@ export const cartQuantity = (rows) =>
   }, 0);
 
 export const cartActionAllowed = (pathname, moduleType) =>
-  ["food", "grocery", "pharmacy", "shop", "service"].includes(moduleType) &&
+  ["food", "grocery", "pharmacy", "ecommerce", "shop", "service"].includes(
+    moduleType
+  ) &&
   ![
     "/checkout",
     "/payment-success",

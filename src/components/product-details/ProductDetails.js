@@ -14,6 +14,7 @@ import { CustomStackFullWidth } from "styled-components/CustomStyles.style";
 import { not_logged_in_message } from "utils/toasterMessages";
 import SinglePoster from "../home/module-wise-components/ecommerce/SinglePoster";
 import FeaturedStores from "../home/module-wise-components/pharmacy/featured-stores";
+import { GlobalCartInlineAction } from "../header/new-navbar/GlobalCartAction";
 import DetailsAndReviews from "./details-and-reviews/DetailsAndReviews";
 import ProductDetailsSection from "./product-details-section/ProductDetailsSection";
 import ProductReviewsSection from "./ProductReviewsSection";
@@ -246,6 +247,7 @@ const ProductDetails = ({ productDetailsData, configData }) => {
             />
           </IconButton>
         )}
+        <GlobalCartInlineAction />
       </Box>
 
       {/* Spacer so content isn't hidden under the fixed bar on mobile */}

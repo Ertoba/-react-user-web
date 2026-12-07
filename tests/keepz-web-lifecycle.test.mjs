@@ -218,8 +218,10 @@ test("global cart is reachable on product/store/profile, hidden on payment and u
     "/store/[id]",
     "/profile",
     "/home/category/[slug]",
-  ])
+  ]) {
     assert.equal(cartActionAllowed(route, "shop"), true);
+    assert.equal(cartActionAllowed(route, "ecommerce"), true);
+  }
   for (const route of [
     "/checkout",
     "/payment-success",

@@ -26,7 +26,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       errors.push({ name: error.name, message: error.message })
     );
     await page.addInitScript(
-      ({ pending }) => {
+      ({ pending, ecommerce, hasLocation }) => {
         const saveRuntime = (kind, message) => {
           const key = "mili.qa.runtime.errors";
           const errors = JSON.parse(sessionStorage.getItem(key) || "[]");
@@ -43,19 +43,21 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
           "module",
           JSON.stringify({
             id: 1,
-            slug: "grocery",
+            slug: ecommerce ? "ecommerce" : "grocery",
             module_name: "Market",
-            module_type: "grocery",
+            module_type: ecommerce ? "ecommerce" : "grocery",
           })
         );
         localStorage.setItem("language-setting", JSON.stringify("en"));
         localStorage.setItem("guest_id", "901");
-        localStorage.setItem("location", "QA fixture address");
-        localStorage.setItem("zoneid", "[1]");
-        localStorage.setItem(
-          "currentLatLng",
-          JSON.stringify({ lat: 41.7151, lng: 44.8271 })
-        );
+        localStorage.setItem("zoneid", hasLocation ? "[1]" : "[2]");
+        if (hasLocation) {
+          localStorage.setItem("location", "QA fixture address");
+          localStorage.setItem(
+            "currentLatLng",
+            JSON.stringify({ lat: 41.7151, lng: 44.8271 })
+          );
+        }
         if (pending)
           localStorage.setItem(
             "mili.keepz.pending.v1",
@@ -70,7 +72,10 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       {
         pending:
           !testInfo.title.startsWith("Cart") &&
+          !testInfo.title.startsWith("Checkout") &&
           !testInfo.title.startsWith("auth"),
+        ecommerce: testInfo.title.startsWith("Cart opens from an ecommerce product"),
+        hasLocation: !testInfo.title.startsWith("Checkout"),
       }
     );
   });
@@ -256,6 +261,37 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await expect(
       page.getByRole("button", { name: "View cart: 7", exact: true })
     ).toBeVisible();
+  });
+
+  test("Cart opens from an ecommerce product immediately after adding an item", async ({
+    page,
+    request,
+  }) => {
+    await fixture(request, { ecommerceCart: true });
+    await page.goto("/product/1?module=1", { waitUntil: "domcontentloaded" });
+    const cart = page.getByRole("button", { name: "View cart: 1", exact: true });
+    await expect(cart).toHaveCount(0);
+    await page.getByRole("button", { name: "Add To Cart", exact: true }).click();
+    await expect(cart).toBeVisible();
+    await expect(page.locator("[data-global-cart-target]:visible")).toHaveCount(1);
+    await cart.click();
+    await expect(page.getByText("All Cart", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/product\/1/);
+  });
+
+  test("Checkout shows store-zone payment options before a delivery address is selected", async ({
+    page,
+    request,
+  }) => {
+    await fixture(request, { cartQuantity: 2, checkoutZonePayments: true });
+    await page.goto("/checkout?page=cart&store_id=1", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Select payment method" }).click();
+    await expect(page.getByText("Cash On Delivery", { exact: true }).last()).toBeVisible();
+    await page.getByText("Keepz", { exact: true }).click();
+    await page.getByRole("button", { name: "Proceed", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm Order", exact: true }).click();
+    await expect(page.getByText("Please select a delivery address.", { exact: true })).toBeVisible();
+    expect((await fixture(request)).counts.orderPlace).toBe(0);
   });
 
   test("closing during a delayed intent never navigates or cancels the order", async ({

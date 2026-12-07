@@ -23,7 +23,11 @@ MainApi.interceptors.request.use(function (config) {
     zoneid = localStorage.getItem("zoneid");
     token = localStorage.getItem("token");
     language = JSON.parse(localStorage.getItem("language-setting"));
-    currentLocation = JSON.parse(localStorage.getItem("currentLatLng"));
+    try {
+      currentLocation = JSON.parse(localStorage.getItem("currentLatLng"));
+    } catch {
+      currentLocation = null;
+    }
     moduleid = JSON.parse(localStorage.getItem("module"))?.id;
   }
   config.headers.latitude = currentLocation?.lat || 0;
@@ -45,7 +49,7 @@ MainApi.interceptors.request.use(function (config) {
         return false;
       }
     })();
-  if (zoneidIsValid) {
+  if (zoneidIsValid && !config.headers.has("zoneid")) {
     config.headers.zoneid = zoneid;
   }
   if (moduleid && !config.headers.moduleId) config.headers.moduleId = moduleid;

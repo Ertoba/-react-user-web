@@ -6,7 +6,7 @@ import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cartItem, responseFor, store } from "./fixtures.mjs";
+import { cartItem, config, item, module, responseFor, store } from "./fixtures.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const workspace = process.env.MILI_WORKSPACE;
@@ -68,6 +68,8 @@ const reset = () => {
     recoverable: { recoverable: false },
     delayIntent: false,
     cartQuantity: null,
+    ecommerceCart: false,
+    checkoutZonePayments: false,
     counts: {
       status: 0,
       intent: 0,
@@ -110,6 +112,8 @@ const api = http.createServer(async (req, res) => {
           "recoverable",
           "delayIntent",
           "cartQuantity",
+          "ecommerceCart",
+          "checkoutZonePayments",
         ])
           if (Object.hasOwn(update, key)) scenario[key] = update[key];
       }
@@ -123,6 +127,9 @@ const api = http.createServer(async (req, res) => {
       '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" rx="24" fill="#e4f4eb"/><path d="M175 110h130v120H175z" fill="#039d55"/></svg>'
     );
   }
+  const ecommerceStore = { ...store, module_type: "ecommerce" };
+  const ecommerceItem = { ...item, module_type: "ecommerce", store: ecommerceStore };
+  const ecommerceCartItem = { ...cartItem, item: ecommerceItem, item_details: ecommerceItem };
   let body;
   if (url.pathname === "/api/v1/customer/order-payment/recoverable") {
     scenario.counts.recoverable += 1;
@@ -154,6 +161,28 @@ const api = http.createServer(async (req, res) => {
       order_status: "canceled",
     };
     body = scenario.status;
+  } else if (scenario.checkoutZonePayments && url.pathname === "/api/v1/config") {
+    const available = req.headers.zoneid === "[1]";
+    body = {
+      ...config,
+      cash_on_delivery: available,
+      digital_payment: available,
+      digital_payment_info: { ...config.digital_payment_info, digital_payment: available },
+      active_payment_method_list: available ? [{ gateway: "keepz", gateway_title: "Keepz" }] : [],
+    };
+  } else if (scenario.ecommerceCart && url.pathname === "/api/v1/module") {
+    body = [{ ...module, module_type: "ecommerce", slug: "ecommerce" }];
+  } else if (scenario.ecommerceCart && url.pathname === "/api/v1/items/details/1") {
+    body = ecommerceItem;
+  } else if (scenario.ecommerceCart && /^\/api\/v1\/stores\/details\//.test(url.pathname)) {
+    body = ecommerceStore;
+  } else if (scenario.ecommerceCart && url.pathname === "/api/v1/customer/cart/add" && req.method === "POST") {
+    scenario.cartQuantity = 1;
+    body = [ecommerceCartItem];
+  } else if (scenario.ecommerceCart && url.pathname === "/api/v1/customer/cart/get-all") {
+    body = scenario.cartQuantity ? [{ store: ecommerceStore, carts: [ecommerceCartItem] }] : [];
+  } else if (scenario.ecommerceCart && url.pathname === "/api/v1/customer/cart/list") {
+    body = scenario.cartQuantity ? [ecommerceCartItem] : [];
   } else if (url.pathname === "/api/v1/customer/order/place") {
     scenario.counts.orderPlace += 1;
     scenario.counts.mutations += 1;
@@ -180,6 +209,11 @@ const api = http.createServer(async (req, res) => {
         ],
       },
     ];
+  } else if (req.method === "POST" && [
+    "/api/v1/customer/order/checkout-summary",
+    "/api/v1/customer/order/get-Tax",
+  ].includes(url.pathname)) {
+    body = responseFor(url.pathname, req.method, url.searchParams);
   } else if (req.method !== "GET") {
     res.writeHead(405);
     return res.end(

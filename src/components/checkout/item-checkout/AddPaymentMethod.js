@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Box,
+  Button,
   Drawer,
   IconButton,
   Skeleton,
@@ -193,19 +194,14 @@ const AddPaymentMethod = (props) => {
         </Stack>
 
         {!locked && (
-          <IconButton
+          <Button
             onClick={handleClick}
-            sx={{
-              width: 36,
-              height: 36,
-              borderRadius: "8px",
-              backgroundColor: theme.palette.background.secondary,
-              color: theme.palette.primary.main,
-              flexShrink: 0,
-            }}
+            startIcon={<EditIcon sx={{ fontSize: "18px" }} />}
+            aria-label={t("Select payment method")}
+            sx={{ minHeight: 44, flexShrink: 0, textTransform: "none" }}
           >
-            <EditIcon sx={{ fontSize: "18px" }} />
-          </IconButton>
+            {hasPaymentMethod ? t("Change") : t("Select")}
+          </Button>
         )}
       </Stack>
 
