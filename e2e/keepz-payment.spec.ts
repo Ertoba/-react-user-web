@@ -179,56 +179,12 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await expect(
       page.getByText("The payment link is not trusted.", { exact: true })
     ).toBeVisible();
-    await expect(page.getByTitle("Payment · Keepz")).toHaveCount(0);
     expect(new URL(page.url()).hostname).toMatch(/127\.0\.0\.1|localhost/);
     expect(
       await page.evaluate(() =>
         Boolean(localStorage.getItem("mili.keepz.pending.v1"))
       )
     ).toBe(true);
-  });
-
-  test("Keepz opens in the payment sheet and a framed return rechecks the order", async ({
-    page,
-    request,
-    baseURL,
-  }) => {
-    const checkout = "/checkout?keepz_order=901?flag=success";
-    await page.route("https://app.keepz.me/pay?fixture=local", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: `<!doctype html><h1>Keepz provider fixture</h1><a href="${baseURL}${checkout}">Return to MILI</a>`,
-      })
-    );
-    await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
-    const originalPage = page.url();
-    const sheet = page.getByRole("dialog", { name: "Keepz" });
-    await sheet.getByRole("button", { name: "Continue securely with Keepz" }).click();
-    const iframe = sheet.getByTitle("Payment · Keepz");
-    await expect(iframe).toBeVisible();
-    await expect(iframe).toHaveAttribute(
-      "sandbox", "allow-forms allow-scripts allow-same-origin"
-    );
-    const frame = page.frameLocator('iframe[title="Payment · Keepz"]');
-    await expect(frame.getByRole("heading", { name: "Keepz provider fixture" })).toBeVisible();
-    expect(page.url()).toBe(originalPage);
-
-    const returned = page.waitForResponse((response) =>
-      response.url().endsWith(checkout)
-    );
-    await frame.getByRole("link", { name: "Return to MILI" }).click();
-    expect(await (await returned).text()).toBe("<!doctype html><title>Keepz</title>");
-    await expect(iframe).toHaveCount(0);
-    await expect(sheet.getByText("Payment pending", { exact: true })).toBeVisible();
-    expect(page.url()).toBe(originalPage);
-
-    await fixture(request, {
-      status: { order_id: 901, state: "paid", payment_status: "paid" },
-    });
-    await sheet.getByRole("button", { name: "Check payment status" }).click();
-    await expect(sheet.getByText("Payment confirmed", { exact: true })).toBeVisible();
-    expect((await fixture(request)).counts.intent).toBe(1);
-    expect((await fixture(request)).counts.orderPlace).toBe(0);
   });
 
   test("canonical unknown and literal review never permit another payment", async ({

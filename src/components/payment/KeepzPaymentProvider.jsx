@@ -13,7 +13,7 @@ export default function KeepzPaymentProvider({ children }) {
   return (
     <KeepzContext.Provider value={payment}>
       {children}
-      {payment.hasPending && !payment.openingOrder && (
+      {payment.hasPending && (
         <Box
           sx={{
             position: "fixed",

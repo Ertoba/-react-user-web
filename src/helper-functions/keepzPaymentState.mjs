@@ -1,17 +1,11 @@
 // Browser state is a recovery hint, never an authority for payment or stock.
 export const KEEPZ_PENDING_KEY = "mili.keepz.pending.v1";
 export const KEEPZ_CHECKOUT_KEY = "mili.keepz.checkout.v1";
+export const KEEPZ_EMBED_ENABLED = false;
 export const keepzPollDelay = (attempt) =>
   Math.min(1500 * 2 ** Math.max(0, Math.min(4, Number(attempt) || 0)), 15000);
 
 export const validOrderId = (value) => /^\d{1,20}$/.test(String(value ?? ""));
-
-// Older payment returns append a second "?" before the flag. The order
-// reference only triggers an authenticated status check.
-export const getKeepzReturnOrderId = (value) =>
-  /^(\d{1,20})(?:\?flag=(?:success|fail|cancel))?$/.exec(
-    typeof value === "string" ? value : ""
-  )?.[1] ?? null;
 
 export function normalizeKeepzState(payload = {}) {
   const state = String(payload.state ?? "").toLowerCase();

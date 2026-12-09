@@ -19,7 +19,6 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/router";
 import { getToken } from "helper-functions/getToken";
-import { getKeepzReturnOrderId } from "helper-functions/keepzPaymentState.mjs";
 
 const LABELS = {
   unknown: "Payment status is unavailable. Check again before retrying.",
@@ -32,73 +31,11 @@ const LABELS = {
   review: "Payment changed or refunded. Check your order.",
 };
 
-function KeepzCheckoutFrame({ url, orderId, onReturn }) {
-  const { t } = useTranslation();
-  const [loaded, setLoaded] = useState(false);
-
-  const handleLoad = (event) => {
-    setLoaded(true);
-    try {
-      const location = event.currentTarget.contentWindow?.location;
-      if (
-        location?.origin === window.location.origin &&
-        location.pathname === "/checkout" &&
-        getKeepzReturnOrderId(
-          new URLSearchParams(location.search).get("keepz_order")
-        ) === orderId
-      ) {
-        onReturn();
-      }
-    } catch {
-      // The hosted document is cross-origin until it returns to MILI.
-    }
-  };
-
-  return (
-    <Box
-      aria-busy={!loaded}
-      sx={{
-        position: "relative",
-        height: "min(68dvh, 680px)",
-        overflow: "hidden",
-        borderRadius: 2,
-        backgroundColor: "background.paper",
-      }}
-    >
-      <Box
-        component="iframe"
-        title={`${t("Payment")} · Keepz`}
-        src={url}
-        sandbox="allow-forms allow-scripts allow-same-origin"
-        allow="payment"
-        onLoad={handleLoad}
-        sx={{
-          display: "block",
-          width: "100%",
-          height: "100%",
-          border: 0,
-          opacity: loaded ? 1 : 0,
-          transition: "opacity 180ms ease-out",
-          "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-        }}
-      />
-      {!loaded && (
-        <Box
-          sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}
-        >
-          <CircularProgress size={26} aria-label={t("Loading...")} />
-        </Box>
-      )}
-    </Box>
-  );
-}
-
 export default function KeepzPaymentBottomSheet({ payment }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const mobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [confirmCancel, setConfirmCancel] = useState(false);
   useEffect(() => {
     if (!payment.open) setConfirmCancel(false);
@@ -107,7 +44,6 @@ export default function KeepzPaymentBottomSheet({ payment }) {
   const ended = ["paid", "canceled", "expired", "review"].includes(
     payment.state
   );
-  const frameUrl = payment.frameUrl;
   let amount = null;
   if (
     payment.details?.amount != null &&
@@ -158,36 +94,23 @@ export default function KeepzPaymentBottomSheet({ payment }) {
           <CloseIcon />
         </IconButton>
       </Stack>
-      <Stack spacing={frameUrl ? 1 : 2} sx={{ mt: 1 }}>
-        {frameUrl ? (
-          <KeepzCheckoutFrame
-            key={frameUrl}
-            url={frameUrl}
-            orderId={payment.hint?.orderId}
-            onReturn={payment.finishPaymentFrame}
-          />
-        ) : (
-          <>
-            <Typography variant="body2">
-              {t("Order")} #{payment.hint?.orderId}
-            </Typography>
-            {amount && (
-              <Typography variant="h6" aria-label={t("Payment amount")}>
-                {amount}
-              </Typography>
-            )}
-          </>
+      <Stack spacing={2} sx={{ mt: 1 }}>
+        <Typography variant="body2">
+          {t("Order")} #{payment.hint?.orderId}
+        </Typography>
+        {amount && (
+          <Typography variant="h6" aria-label={t("Payment amount")}>
+            {amount}
+          </Typography>
         )}
-        {(!frameUrl || payment.error) && (
-          <Alert
-            severity={paid ? "success" : payment.error ? "warning" : "info"}
-            role="status"
-            aria-live="polite"
-          >
-            {t(payment.error || LABELS[payment.state] || LABELS.unknown)}
-          </Alert>
-        )}
-        {payment.busy && !frameUrl && (
+        <Alert
+          severity={paid ? "success" : payment.error ? "warning" : "info"}
+          role="status"
+          aria-live="polite"
+        >
+          {t(payment.error || LABELS[payment.state] || LABELS.unknown)}
+        </Alert>
+        {payment.busy && (
           <Stack direction="row" spacing={1} alignItems="center">
             <CircularProgress size={20} />
             <Typography variant="body2">
@@ -195,7 +118,7 @@ export default function KeepzPaymentBottomSheet({ payment }) {
             </Typography>
           </Stack>
         )}
-        {!ended && !frameUrl && (
+        {!ended && (
           <>
             <Typography variant="body2">
               {t("Closing this window does not cancel your order.")}
@@ -216,22 +139,13 @@ export default function KeepzPaymentBottomSheet({ payment }) {
                   Boolean(payment.error) ||
                   payment.state !== "pending"
                 }
-                onClick={payment.openPaymentFrame}
+                onClick={payment.continueHosted}
               >
                 {t("Continue securely with Keepz")}
               </Button>
             )}
-          </>
-        )}
-        {!ended && (
-          <Stack
-            direction={frameUrl ? "row" : "column"}
-            justifyContent={frameUrl ? "space-between" : undefined}
-            flexWrap={frameUrl ? "wrap" : undefined}
-            gap={frameUrl ? 0.5 : 2}
-          >
             <Button
-              variant={frameUrl ? "text" : "outlined"}
+              variant="outlined"
               disabled={payment.busy}
               onClick={payment.refresh}
             >
@@ -244,7 +158,7 @@ export default function KeepzPaymentBottomSheet({ payment }) {
             >
               {t("Cancel unpaid order")}
             </Button>
-          </Stack>
+          </>
         )}
         {payment.state === "review" && (
           <Button
@@ -277,13 +191,6 @@ export default function KeepzPaymentBottomSheet({ payment }) {
           anchor="bottom"
           open={payment.open}
           onClose={payment.close}
-          transitionDuration={reducedMotion ? 0 : { enter: 330, exit: 220 }}
-          SlideProps={{
-            easing: {
-              enter: "cubic-bezier(0.22, 1, 0.36, 1)",
-              exit: "cubic-bezier(0.4, 0, 1, 1)",
-            },
-          }}
           PaperProps={{
             sx: {
               borderRadius: "16px 16px 0 0",
@@ -301,7 +208,6 @@ export default function KeepzPaymentBottomSheet({ payment }) {
           aria-labelledby="keepz-payment-title"
           maxWidth="sm"
           fullWidth
-          transitionDuration={reducedMotion ? 0 : { enter: 240, exit: 180 }}
         >
           {body}
         </Dialog>

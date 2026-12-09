@@ -4,6 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import {
+  KEEPZ_EMBED_ENABLED,
   KEEPZ_PENDING_KEY,
   KEEPZ_CHECKOUT_KEY,
   keepzPollDelay,
@@ -13,7 +14,6 @@ import {
   savePendingKeepz,
   clearPendingKeepz,
   getCheckoutIdempotencyKey,
-  getKeepzReturnOrderId,
   trustedKeepzCheckoutUrl,
   createSingleFlight,
 } from "../src/helper-functions/keepzPaymentState.mjs";
@@ -31,14 +31,8 @@ const storage = () => {
   };
 };
 
-test("the framed return recognizes only a valid order reference", () => {
-  assert.equal(getKeepzReturnOrderId("901"), "901");
-  assert.equal(getKeepzReturnOrderId("901?flag=success"), "901");
-  assert.equal(getKeepzReturnOrderId("901?flag=fail"), "901");
-  assert.equal(getKeepzReturnOrderId("901?flag=anything"), null);
-  assert.equal(getKeepzReturnOrderId(["901"]), null);
-  assert.equal(getKeepzReturnOrderId("https://example.test/901"), null);
-});
+test("embedded payment remains disabled until PSP approval and browser acceptance", () =>
+  assert.equal(KEEPZ_EMBED_ENABLED, false));
 
 test("payment polling backs off and remains bounded", () => {
   assert.deepEqual(
