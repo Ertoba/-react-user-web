@@ -1091,7 +1091,7 @@ const ItemCheckout = (props) => {
     }
   };
   const placeOrder = () => {
-    if (submittingOrder.current || orderLoading) return;
+    if (submittingOrder.current || orderLoading || keepzPayment?.openingOrder) return;
     if (keepzPayment?.hasPending) {
       toast(
         t(
@@ -1672,7 +1672,7 @@ const ItemCheckout = (props) => {
 
                   <PlaceOrder
                     placeOrder={placeOrder}
-                    orderLoading={orderLoading}
+                    orderLoading={orderLoading || Boolean(keepzPayment?.openingOrder)}
                     zoneData={zoneData}
                     storeData={storeData}
                     isSchedules={isSchedules}

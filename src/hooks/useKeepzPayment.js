@@ -26,12 +26,14 @@ export default function useKeepzPayment() {
   );
   const [hint, setHint] = useState(null);
   const [open, setOpen] = useState(false);
+  const [openingOrder, setOpeningOrder] = useState(false);
   const [state, setState] = useState("unknown");
   const [details, setDetails] = useState(null);
   const [paymentFrame, setPaymentFrame] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const current = useRef(null);
+  const startingOrder = useRef(null);
   const mounted = useRef(false);
   const controller = useRef(null);
   const singleFlight = useRef(createSingleFlight());
@@ -131,6 +133,7 @@ export default function useKeepzPayment() {
     (orderId, moduleId) => {
       // Called only after a server-confirmed create response. URL query values
       // alone are never installed as pending orders.
+      if (startingOrder.current) return Promise.resolve(null);
       let saved;
       try {
         saved = savePendingKeepz(window.localStorage, {
@@ -146,11 +149,13 @@ export default function useKeepzPayment() {
         };
       }
       current.current = saved;
+      startingOrder.current = saved;
       setHint(saved);
       setDetails(null);
       setPaymentFrame(null);
       setState("unknown");
-      setOpen(true);
+      setOpeningOrder(true);
+      setOpen(false);
       polls.current = 0;
       return run(async (target, signal) => {
         const intent = await keepzPaymentService.intent(target, signal);
@@ -171,6 +176,13 @@ export default function useKeepzPayment() {
           setPaymentFrame({ orderId: target.orderId, url: intent.checkoutUrl });
         }
         return intent;
+      }).finally(() => {
+        if (!mounted.current || startingOrder.current !== saved) return;
+        startingOrder.current = null;
+        setOpeningOrder(false);
+        // A valid frame is already set on success; otherwise expose the
+        // verified state or error using the existing recovery sheet.
+        if (current.current === saved || current.current === null) setOpen(true);
       });
     },
     [acceptStatus, run]
@@ -240,6 +252,8 @@ export default function useKeepzPayment() {
 
   const close = useCallback(() => {
     // Abort the browser request and close the UI. The order stays recoverable.
+    startingOrder.current = null;
+    setOpeningOrder(false);
     controller.current?.abort();
     setOpen(false);
   }, []);
@@ -375,6 +389,7 @@ export default function useKeepzPayment() {
 
   useEffect(() => {
     if (
+      !startingOrder.current &&
       getKeepzReturnOrderId(router.query.keepz_order) === current.current?.orderId
     ) {
       setOpen(true);
@@ -405,6 +420,7 @@ export default function useKeepzPayment() {
   return {
     hint,
     open,
+    openingOrder,
     state,
     details,
     busy,
@@ -419,6 +435,7 @@ export default function useKeepzPayment() {
     cancel,
     close,
     resume: () => {
+      if (startingOrder.current) return;
       setOpen(true);
       polls.current = 0;
       refresh();

@@ -76,6 +76,39 @@ test("new Keepz order mounts the existing checkout URL on the first confirmation
   assert.deepEqual(f.calls, ["intent:901", "status:901"]);
 });
 
+test("new order keeps the recovery sheet hidden while the status request is pending", async () => {
+  let resolve;
+  const f = fixture(new Promise((done) => { resolve = done; }));
+  const payment = f.hook.openForOrder(901, 5);
+  while (!f.calls.includes("status:901")) await Promise.resolve();
+  assert.equal(f.render().openingOrder, true);
+  assert.equal(f.render().open, false);
+  assert.equal(f.render().frameUrl, null);
+  f.hook.resume();
+  await f.hook.openForOrder(901, 5);
+  assert.equal(f.render().open, false);
+
+  resolve({ order_id: 901, state: "active" });
+  await payment;
+  assert.equal(f.render().openingOrder, false);
+  assert.equal(f.render().open, true);
+  assert.equal(f.render().frameUrl, url);
+  assert.deepEqual(f.calls, ["intent:901", "status:901"]);
+});
+
+test("failed initialization opens the recovery sheet rather than leaving checkout busy", async () => {
+  let reject;
+  const f = fixture(new Promise((_, fail) => { reject = fail; }));
+  const payment = f.hook.openForOrder(901, 5);
+  while (!f.calls.includes("status:901")) await Promise.resolve();
+  reject(new Error("status offline"));
+  await payment;
+  assert.equal(f.render().openingOrder, false);
+  assert.equal(f.render().open, true);
+  assert.equal(f.render().frameUrl, null);
+  assert.match(f.render().error, /Payment status is unavailable/);
+});
+
 test("existing saved order remains opt-in", async () => {
   const f = fixture({ order_id: 901, state: "active" }, { savedOrder: true });
   await f.hook.refresh();
@@ -106,5 +139,6 @@ test("closing the sheet before status returns does not reopen or mount a frame",
   resolve({ order_id: 901, state: "active" });
   await payment;
   assert.equal(f.render().open, false);
+  assert.equal(f.render().openingOrder, false);
   assert.equal(f.render().frameUrl, null);
 });
