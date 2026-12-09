@@ -154,9 +154,22 @@ export default function useKeepzPayment() {
       polls.current = 0;
       return run(async (target, signal) => {
         const intent = await keepzPaymentService.intent(target, signal);
-        if (mounted.current) setDetails(intent);
+        if (signal.aborted || !mounted.current || current.current !== target)
+          return null;
+        setDetails(intent);
         const payload = await keepzPaymentService.status(target, signal);
+        if (signal.aborted || !mounted.current || current.current !== target)
+          return null;
         acceptStatus(payload, target);
+
+        // A newly confirmed order already has a validated checkout URL.
+        // Mount that attempt in the sheet, without a second intent request.
+        if (
+          String(payload.order_id) === target.orderId &&
+          normalizeKeepzState(payload) === "pending"
+        ) {
+          setPaymentFrame({ orderId: target.orderId, url: intent.checkoutUrl });
+        }
         return intent;
       });
     },
