@@ -1497,6 +1497,7 @@ const ItemCheckout = (props) => {
               {Number.parseInt(configData?.dm_tips_status) === 1 &&
                 orderType !== "take_away" && (
                   <DeliveryManTip
+                    presetOnly
                     orderType={orderType}
                     deliveryTip={deliveryTip}
                     setDeliveryTip={setDeliveryTip}
