@@ -84,6 +84,7 @@ import useTextEllipsis from "api-manage/hooks/custom-hooks/useTextEllipsis";
 import { formatProductName, formatStoreName } from "utils/georgianText";
 import VerifiedStoreBadge from "./VerifiedStoreBadge";
 import { getGenericNameText } from "helper-functions/getGenericNameText";
+import { getApiList } from "api-manage/getApiContent";
 
 export const CardWrapper = styled(Card)(
   ({
@@ -301,22 +302,7 @@ const ProductCard = (props) => {
     dispatch({ type: ACTION.setClearCartModal, payload: true });
   const handleCloseForClearCart = (value) => {
     if (value === "add-item") {
-      const itemObject = {
-        guest_id: getGuestId(),
-        model: state.modalData[0]?.available_date_starts
-          ? "ItemCampaign"
-          : "Item",
-        add_on_ids: [],
-        add_on_qtys: [],
-        item_id: state.modalData[0]?.id,
-        price: state?.modalData[0]?.price,
-        quantity: state?.modalData[0]?.quantity,
-        variation: [],
-      };
-      addToMutate(itemObject, {
-        onSuccess: handleSuccess,
-        onError: onErrorResponse,
-      });
+      submitCardItem(state.modalData[0]);
     } else {
       dispatch({ type: ACTION.setClearCartModal, payload: false });
     }
@@ -361,73 +347,68 @@ const ProductCard = (props) => {
     }
   }, [item]);
   const isInCart = cartList?.find((things) => things.id === item?.id);
-  const handleSuccess = (res) => {
-    if (res) {
-      let product = {};
-      res?.forEach((item) => {
-        product = {
-          ...item?.item,
-          cartItemId: item?.id,
-          quantity: item?.quantity,
-          totalPrice: item?.price,
-          selectedOption: [],
-        };
-      });
-      reduxDispatch(setCart(product));
-      toast.success(t("Item added to cart"));
-      dispatch({ type: ACTION.setClearCartModal, payload: false });
+  const handleSuccess = (res, cardItem) => {
+    const rows = getApiList(res);
+    if (!rows) return;
+
+    const line = rows.find((row) => String(row?.item?.id) === String(cardItem.id));
+    if (line?.item) {
+      reduxDispatch(setCart({
+        ...line.item,
+        cartItemId: line.id,
+        quantity: line.quantity,
+        totalPrice: line.price,
+        selectedOption: [],
+      }));
     }
+    toast.success(t("Item added to cart"));
+    dispatch({ type: ACTION.setClearCartModal, payload: false });
+  };
+
+  const submitCardItem = (cardItem) => {
+    if (!cardItem?.id) return;
+    const storeId = cardItem.store_id ?? cardItem.store?.id;
+    if (!storeId) {
+      toast.error(t("Something went wrong"));
+      return;
+    }
+
+    addToMutate(
+      {
+        store_id: storeId,
+        postData: {
+          guest_id: getGuestId(),
+          model: cardItem.available_date_starts ? "ItemCampaign" : "Item",
+          add_on_ids: [],
+          add_on_qtys: [],
+          item_id: cardItem.id,
+          price: cardItem.price,
+          quantity: cardItem.quantity,
+          variation: [],
+        },
+      },
+      {
+        onSuccess: (res) => handleSuccess(res, cardItem),
+        onError: onErrorResponse,
+      },
+    );
   };
 
   const addToCartHandler = () => {
+    const cardItem = state.modalData[0];
     if (cartList.length > 0) {
       const isStoreExist = cartList.find(
-        (item) => item?.store_id === state?.modalData[0]?.store_id
+        (item) => item?.store_id === cardItem?.store_id
       );
 
-      if (isStoreExist) {
-        if (!isInCart) {
-          const itemObject = {
-            guest_id: getGuestId(),
-            model: state.modalData[0]?.available_date_starts
-              ? "ItemCampaign"
-              : "Item",
-            add_on_ids: [],
-            add_on_qtys: [],
-            item_id: state.modalData[0]?.id,
-            price: state?.modalData[0]?.price,
-            quantity: state?.modalData[0]?.quantity,
-            variation: [],
-          };
-          addToMutate(itemObject, {
-            onSuccess: handleSuccess,
-            onError: onErrorResponse,
-          });
-        }
-      } else {
-        if (cartList.length !== 0) {
-          handleClearCartModalOpen();
-        }
+      if (!isStoreExist) {
+        handleClearCartModalOpen();
+        return;
       }
-    } else {
-      if (!isInCart) {
-        const itemObject = {
-          guest_id: getGuestId(),
-          model: state.modalData[0]?.available_date_starts
-            ? "ItemCampaign"
-            : "Item",
-          add_on_ids: [],
-          add_on_qtys: [],
-          item_id: state.modalData[0]?.id,
-          price: state?.modalData[0]?.price,
-          quantity: state?.modalData[0]?.quantity,
-          variation: [],
-        };
-        addToMutate(itemObject, {
-          onSuccess: handleSuccess,
-          onError: onErrorResponse,
-        });
-      }
+    }
+
+    if (!isInCart) {
+      submitCardItem(cardItem);
     }
   };
 
