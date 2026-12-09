@@ -102,6 +102,15 @@ const BannerWrapper = styled(Box)(({ theme }) => ({
   },
 }));
 
+// Store covers often include text/logo near their edges. Preserve the full
+// image on compact screens, with a small inset inside the rounded hero.
+const storeHeroImageSx = {
+  boxSizing: "border-box",
+  bgcolor: { xs: "background.secondary", md: "transparent" },
+  p: { xs: 0.5, md: 0 },
+  "& img": { objectFit: { xs: "contain", md: "cover" } },
+};
+
 const FloatingIconButton = styled(IconButton)(({ theme }) => ({
   backgroundColor: alpha(theme.palette.background.paper, 0.92),
   width: "32px",
@@ -475,7 +484,8 @@ const Top2 = (props) => {
                   src={banner?.image_full_url}
                   width="100%"
                   height="100%"
-                  objectFit="cover"
+                  objectfit="cover"
+                  sx={storeHeroImageSx}
                 />
               </Stack>
             ))}
@@ -488,7 +498,8 @@ const Top2 = (props) => {
         src={bannerCover}
         width="100%"
         height="100%"
-        objectFit="cover"
+        objectfit="cover"
+        sx={storeHeroImageSx}
       />
     );
   };
