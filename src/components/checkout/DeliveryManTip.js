@@ -32,8 +32,9 @@ const buildSavedTipKey = () => {
 const DeliveryManTip = ({
   deliveryTip,
   setDeliveryTip,
-  presetOnly = false,
+  isSmall,
   tripsData,
+  orderCheckout = false,
 }) => {
   const [show, setShow] = useState(false);
   const theme = useTheme();
@@ -52,7 +53,7 @@ const DeliveryManTip = ({
       const raw = window.localStorage.getItem(key);
       if (raw == null || raw === "") return;
       const saved = Number(raw);
-      if (!Number.isFinite(saved) || (presetOnly && !DEFAULT_TIPS.includes(saved))) return;
+      if (!Number.isFinite(saved)) return;
       setFieldValue(saved);
       setDeliveryTip(saved);
       setSaveForLater(true);
@@ -104,17 +105,13 @@ const DeliveryManTip = ({
   };
 
   const handleClickOnTips = (tip) => {
-    if (presetOnly) {
-      setDeliveryTip(tip);
-      return;
-    }
     setFieldValue(tip);
     setIsCustom(false);
   };
 
   useEffect(() => {
-    if (!presetOnly) debouncedSetInputValue(fieldValue);
-  }, [fieldValue, presetOnly]);
+    debouncedSetInputValue(fieldValue);
+  }, [fieldValue]);
 
   const handleShow = () => setShow(true);
   const handleClose = () => setShow(false);
@@ -153,7 +150,6 @@ const DeliveryManTip = ({
         variant="contained"
         disableElevation
         onClick={onClick}
-        aria-pressed={selected}
         sx={pillSx(selected)}
       >
         {label}
@@ -205,15 +201,15 @@ const DeliveryManTip = ({
         </Typography>
       </Stack>
 
-      {presetOnly || !show ? (
+      {!show ? (
         <Stack
           direction="row"
           alignItems="flex-start"
           gap={{ xs: 0.75, md: 1 }}
           mt={{ xs: 1, md: 1.5 }}
           sx={{
-            flexWrap: presetOnly ? "wrap" : { xs: "nowrap", md: "wrap" },
-            overflowX: presetOnly ? "visible" : { xs: "auto", md: "visible" },
+            flexWrap: { xs: "nowrap", md: "wrap" },
+            overflowX: { xs: "auto", md: "visible" },
             WebkitOverflowScrolling: "touch",
             scrollbarWidth: "none",
             "&::-webkit-scrollbar": { display: "none" },
@@ -222,12 +218,14 @@ const DeliveryManTip = ({
         >
           {renderPillCell({
             key: "not-now",
-            label: t("Not Now"),
+            label: orderCheckout
+              ? t("Courier tip: Not now", { defaultValue: t("Not Now") })
+              : t("Not Now"),
             selected: deliveryTip === 0 && !isCustom,
             onClick: () => handleClickOnTips(0),
             isMostUsed: false,
           })}
-          {!presetOnly && renderPillCell({
+          {renderPillCell({
             key: "custom",
             label: t("Custom"),
             selected: isCustom,

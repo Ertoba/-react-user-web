@@ -784,6 +784,7 @@ export const georgian = {
   "Not Available now": "ამჟამად მიუწვდომელია",
   "Not Changeable": "არ იცვლება",
   "Not Now": "არა ახლა",
+  "Courier tip: Not now": "ახლა არა",
   "Not changeable": "არ იცვლება",
   "Not found": "ვერ მოიძებნა",
   "Note": "შენიშვნა",
