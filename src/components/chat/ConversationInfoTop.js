@@ -3,7 +3,8 @@ import { Avatar, IconButton, Stack, Typography } from "@mui/material";
 import { ChatUserTop } from "./Chat.style";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
-import { t } from "i18next";
+import SupportAgentOutlinedIcon from "@mui/icons-material/SupportAgentOutlined";
+import { useTranslation } from "react-i18next";
 
 const ConversationInfoTop = ({
   receiver,
@@ -17,6 +18,8 @@ const ConversationInfoTop = ({
   receiverType,
   adminUser,
 }) => {
+  const { t } = useTranslation();
+  const isSupport = receiverType === "admin";
   const language_direction =
     typeof window !== "undefined"
       ? window.localStorage.getItem("direction")
@@ -64,15 +67,26 @@ const ConversationInfoTop = ({
         justifyContent="flex-start"
         alignItems="center"
       >
-        <IconButton>
+        {isSupport ? (
           <Avatar
-            fontSize="small"
-            src={userImage}
-            sx={{ width: 50, height: 50 }}
-          />
-        </IconButton>
+            aria-hidden="true"
+            sx={{
+              width: 50,
+              height: 50,
+              flexShrink: 0,
+              bgcolor: "primary.main",
+              color: "primary.contrastText",
+            }}
+          >
+            <SupportAgentOutlinedIcon fontSize="small" />
+          </Avatar>
+        ) : (
+          <IconButton>
+            <Avatar src={userImage} sx={{ width: 50, height: 50 }} />
+          </IconButton>
+        )}
         <Stack justifyContent="flex-start" alignItems="start">
-          {receiverType === "admin" ? (
+          {isSupport ? (
             <Stack>
               <Typography
                 textAlign="left"
@@ -82,11 +96,7 @@ const ConversationInfoTop = ({
               >
                 {adminUser}
               </Typography>
-              {receiverType === "admin" && (
-                <Typography textTransform="capitalize">
-                  {receiverType}
-                </Typography>
-              )}
+              <Typography>{t("ai_chat_ui_support")}</Typography>
             </Stack>
           ) : (
             <>
