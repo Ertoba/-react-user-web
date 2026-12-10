@@ -245,7 +245,7 @@ const RentalMap = ({
                 }}
               >
                 <Typography
-                  style={{
+                  sx={{
                     fontSize: "12px",
                     color: "#fff",
                     fontWeight: "500",
@@ -297,7 +297,7 @@ const RentalMap = ({
                 }}
               >
                 <Typography
-                  style={{
+                  sx={{
                     fontSize: "12px",
                     color: "#fff",
                     fontWeight: "500",

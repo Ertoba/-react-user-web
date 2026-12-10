@@ -1,3 +1,4 @@
+import { scaleTextSize } from "theme/scale-text-size.mjs";
 import React, { useEffect, useState } from "react";
 import { CustomStackFullWidth } from "../../../styled-components/CustomStyles.style";
 import {
@@ -56,7 +57,7 @@ const SinglePrescriptionUpload = (props) => {
 				type="1"
 				style={{
 					color: theme.palette.neutral[400],
-					fontSize: "12px",
+					fontSize: scaleTextSize("12px"),
 					paddingLeft: "10px",
 					marginTop: "0px",
 				}}
@@ -104,7 +105,7 @@ const SinglePrescriptionUpload = (props) => {
 					<span
 						style={{
 							color: theme.palette.error.light,
-							fontSize: "12px",
+							fontSize: scaleTextSize("12px"),
 						}}
 					>
 						({t("Max size 2MB")})

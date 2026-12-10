@@ -1,3 +1,4 @@
+import { scaleTextSize } from "theme/scale-text-size.mjs";
 import {
   alpha,
   Box,
@@ -348,7 +349,7 @@ const RentalCarQuickView = ({
                     maxHeight: "70px",
                     overflowY: "auto",
                     marginBottom: "10px",
-                    fontSize: "12px",
+                    fontSize: scaleTextSize("12px"),
                     marginTop: "5px",
                   }}
                 />

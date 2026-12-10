@@ -1,3 +1,4 @@
+import { scaleTextSize } from "theme/scale-text-size.mjs";
 import {
   Box,
   ClickAwayListener,
@@ -185,7 +186,7 @@ const MultiPrescriptionRoot = ({
         type="1"
         style={{
           color: theme.palette.neutral[400],
-          fontSize: "12px",
+          fontSize: scaleTextSize("12px"),
           paddingLeft: "10px",
           marginTop: "0px",
         }}
@@ -219,7 +220,7 @@ const MultiPrescriptionRoot = ({
       <ul
         style={{
           color: theme.palette.neutral[400],
-          fontSize: "12px",
+          fontSize: scaleTextSize("12px"),
           paddingLeft: "10px",
           marginTop: "0px",
         }}

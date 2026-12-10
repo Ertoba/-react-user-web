@@ -1,3 +1,4 @@
+import { scaleTextSize } from "theme/scale-text-size.mjs";
 import React, { useEffect, useState } from "react";
 import SearchIcon from "@mui/icons-material/Search";
 import { useTranslation } from "react-i18next";
@@ -126,7 +127,7 @@ const CustomSearch = ({
                   transform: "translateY(-50%)",
                   pointerEvents: "none",
                   userSelect: "none",
-                  fontSize: "16px",
+                  fontSize: scaleTextSize("16px"),
                   lineHeight: 1.3,
                   color: theme.palette.mode === "dark" ? theme.palette.text.disabled : theme.palette.text.secondary,
                   whiteSpace: "nowrap",

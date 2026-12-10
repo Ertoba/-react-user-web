@@ -42,7 +42,7 @@
 .title {
 	margin: 0;
 	line-height: 1.15;
-	font-size: 4rem;
+	font-size: calc(4rem * var(--mili-text-scale));
 }
 
 .title,
@@ -53,14 +53,14 @@
 .description {
 	margin: 4rem 0;
 	line-height: 1.5;
-	font-size: 1.5rem;
+	font-size: calc(1.5rem * var(--mili-text-scale));
 }
 
 .code {
 	background: #fafafa;
 	border-radius: 5px;
 	padding: 0.75rem;
-	font-size: 1.1rem;
+	font-size: calc(1.1rem * var(--mili-text-scale));
 	font-family: var(--mili-font-body);
 }
 
@@ -93,12 +93,12 @@
 
 .card h2 {
 	margin: 0 0 1rem 0;
-	font-size: 1.5rem;
+	font-size: calc(1.5rem * var(--mili-text-scale));
 }
 
 .card p {
 	margin: 0;
-	font-size: 1.25rem;
+	font-size: calc(1.25rem * var(--mili-text-scale));
 	line-height: 1.5;
 }
 

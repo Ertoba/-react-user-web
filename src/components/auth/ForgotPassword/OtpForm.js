@@ -1,3 +1,4 @@
+import { scaleTextSize } from "theme/scale-text-size.mjs";
 import React, { useEffect, useState } from "react";
 import { alpha, Box, Stack, Typography, useTheme } from "@mui/material";
 import {
@@ -148,7 +149,7 @@ const OtpForm = ({
                   <input
                     {...props}
                     style={{
-                      fontSize: "20px", // 👈 Change font size here
+                      fontSize: scaleTextSize("20px"),
                       width: "35px",
                       height: "40px",
                       textAlign: "center",

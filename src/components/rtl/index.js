@@ -3,10 +3,11 @@ import PropTypes from 'prop-types';
 import createCache from '@emotion/cache';
 import { CacheProvider } from '@emotion/react';
 import stylisRTLPlugin from 'stylis-plugin-rtl';
+import { scaleTextSizeInEmotion } from '../../theme/scale-text-size.mjs';
 const styleCache = () => createCache({
     key: 'rtl',
     prepend: true,
-    stylisPlugins: [stylisRTLPlugin]
+    stylisPlugins: [scaleTextSizeInEmotion, stylisRTLPlugin]
 });
 
 export const RTL = (props) => {
