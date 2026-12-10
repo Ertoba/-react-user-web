@@ -1002,6 +1002,7 @@ export const georgian = {
   "Proceed To Checkout": "გაგრძელება გადახდაზე",
   "Proceed to Checkout": "გაგრძელება გადახდაზე",
   "Product Details": "პროდუქტის დეტალები",
+  "Item Details": "პროდუქტის დეტალები",
   "Product": "პროდუქტი",
   "Products": "პროდუქტი",
   "Profile": "პროფილი",
