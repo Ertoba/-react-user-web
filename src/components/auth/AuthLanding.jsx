@@ -18,6 +18,7 @@ const AuthLanding = ({
   onSelectOtp,
   onGuestContinue,
   configData,
+  loginOptions,
   setJwtToken,
   setUserInfo,
   handleSuccess,
@@ -30,12 +31,15 @@ const AuthLanding = ({
   const theme = useTheme();
   const { t } = useTranslation();
 
-  const hasSocialLogins =
-    configData?.social_login?.length > 0 || configData?.apple_login?.length > 0;
+  const {
+    password: hasPassword,
+    otp: hasOtp,
+    social: hasSocialLogins,
+  } = loginOptions;
 
   const socialProps = {
     socialLogin: configData?.social_login ?? [],
-    configData,
+    configData: { ...configData, apple_login: configData?.apple_login ?? [] },
     state,
     setJwtToken,
     setUserInfo,
@@ -128,7 +132,7 @@ const AuthLanding = ({
           <Stack sx={{ gap: "20px", alignItems: "center" }}>
             {hasSocialLogins && <SocialLogins {...socialProps} />}
 
-            {hasSocialLogins && (
+            {hasSocialLogins && (hasPassword || hasOtp) && (
               <Stack
                 direction="row"
                 alignItems="center"
@@ -153,53 +157,63 @@ const AuthLanding = ({
 
             {/* Action buttons */}
             <Stack sx={{ gap: "12px", width: "100%" }}>
-              <Button
-                onClick={onSelectPassword}
-                fullWidth
-                variant="contained"
-                sx={{
-                  backgroundColor: theme.palette.primary.main,
-                  color: "#fff",
-                  height: "44px",
-                  borderRadius: "12px",
-                  fontWeight: 700,
-                  fontSize: "16px",
-                  letterSpacing: "-0.48px",
-                  lineHeight: 1.1,
-                  textTransform: "capitalize",
-                  boxShadow: "none",
-                  "&:hover": {
-                    backgroundColor: theme.palette.primary.dark,
+              {hasPassword && (
+                <Button
+                  onClick={onSelectPassword}
+                  fullWidth
+                  variant="contained"
+                  sx={{
+                    backgroundColor: theme.palette.primary.main,
+                    color: "#fff",
+                    height: "44px",
+                    borderRadius: "12px",
+                    fontWeight: 700,
+                    fontSize: "16px",
+                    letterSpacing: "-0.48px",
+                    lineHeight: 1.1,
+                    textTransform: "capitalize",
                     boxShadow: "none",
-                  },
-                }}
-              >
-                {t("Login with Password")}
-              </Button>
+                    "&:hover": {
+                      backgroundColor: theme.palette.primary.dark,
+                      boxShadow: "none",
+                    },
+                  }}
+                >
+                  {t("Login with Password")}
+                </Button>
+              )}
 
-              <Button
-                onClick={onSelectOtp}
-                fullWidth
-                variant="contained"
-                sx={{
-                  backgroundColor: "background.secondary",
-                  color: theme.palette.neutral?.[1050] ?? "text.primary",
-                  height: "44px",
-                  borderRadius: "12px",
-                  fontWeight: 700,
-                  fontSize: "16px",
-                  letterSpacing: "-0.48px",
-                  lineHeight: 1.1,
-                  textTransform: "capitalize",
-                  boxShadow: "none",
-                  "&:hover": {
-                    backgroundColor: theme.palette.neutral?.[200],
+              {hasOtp && (
+                <Button
+                  onClick={onSelectOtp}
+                  fullWidth
+                  variant="contained"
+                  sx={{
+                    backgroundColor: hasPassword
+                      ? "background.secondary"
+                      : "primary.main",
+                    color: hasPassword
+                      ? theme.palette.neutral?.[1050] ?? "text.primary"
+                      : "primary.contrastText",
+                    height: "44px",
+                    borderRadius: "12px",
+                    fontWeight: 700,
+                    fontSize: "16px",
+                    letterSpacing: "-0.48px",
+                    lineHeight: 1.1,
+                    textTransform: "capitalize",
                     boxShadow: "none",
-                  },
-                }}
-              >
-                {t("Login with OTP")}
-              </Button>
+                    "&:hover": {
+                      backgroundColor: hasPassword
+                        ? theme.palette.neutral?.[200]
+                        : "primary.dark",
+                      boxShadow: "none",
+                    },
+                  }}
+                >
+                  {t("Login with OTP")}
+                </Button>
+              )}
 
               <Button
                 onClick={onGuestContinue}

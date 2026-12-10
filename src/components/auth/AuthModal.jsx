@@ -6,6 +6,7 @@ import SignUp from "components/auth/sign-up/SignUp";
 import AddUserInfo from "components/auth/AddUserInfo";
 import ExitingUser from "components/auth/ExitingUser";
 import AuthLanding from "components/auth/AuthLanding";
+import { getCustomerLoginOptions, resolveCustomerLoginView } from "./customerLoginOptions.mjs";
 import { useTheme } from "@mui/styles";
 import { useSignIn } from "api-manage/hooks/react-query/auth/useSignIn";
 import {
@@ -62,6 +63,8 @@ const AuthModal = ({
   const { configData } = useSelector((state) => state.configData);
   const [loginInfo, setLoginInfo] = useState({});
   const [internalView, setInternalView] = useState(initialView); // "landing" | "password" | "otp"
+  const loginOptions = getCustomerLoginOptions(configData);
+  const loginView = resolveCustomerLoginView(internalView, loginOptions);
   const [userInfo, setUserInfo] = useState(null);
   const theme = useTheme();
   const { userInfo: fbUserInfo, jwtToken: fbJwtToken } = useSelector(
@@ -204,7 +207,7 @@ const AuthModal = ({
   const renderModalContent = () => {
     switch (modalFor) {
       case "sign-in":
-        if (internalView === "landing") {
+        if (loginView === "landing") {
           return (
             <AuthLanding
               handleClose={handleClose}
@@ -212,6 +215,7 @@ const AuthModal = ({
               onSelectOtp={() => setInternalView("otp")}
               onGuestContinue={handleClose}
               configData={configData}
+              loginOptions={loginOptions}
               setJwtToken={setJwtToken}
               setUserInfo={setUserInfo}
               handleSuccess={handleSuccess}
@@ -238,7 +242,7 @@ const AuthModal = ({
             verificationId={verificationId}
             sendOTP={sendOTP}
             modalFor={modalFor}
-            forceStatus={internalView === "otp" ? "otp" : "manual"}
+            forceStatus={loginView === "otp" ? "otp" : "manual"}
             onBack={() => setInternalView("landing")}
           />
         );
@@ -301,7 +305,7 @@ const AuthModal = ({
       drawerHeight="90dvh"
       maxWidth={modalFor === "sign-up" ? "700px" : "500px"}
       disableContentOverflowClip={
-        modalFor === "sign-in" && internalView === "otp"
+        modalFor === "sign-in" && loginView === "otp"
       }
     >
       <div ref={recaptchaWrapperRef}>
