@@ -1342,6 +1342,7 @@ export const georgian = {
   "Track Order": "თვალყურის დევნება",
   "Track Trip": "მოგზაურობის თვალყურის დევნება",
   "Track Your Order": "შეკვეთის ძებნა",
+  "Enter your order ID and phone number to get live updates": "შეკვეთის მიმდინარე სტატუსის სანახავად შეიყვანეთ შეკვეთის ნომერი და ტელეფონის ნომერი.",
   "Track Your Trip": "მგზავრობის ძებნა",
   "Track order": "შეკვეთის მონიტორინგი",
   "Track your Products": "შეკვეთის მონიტორინგი",
