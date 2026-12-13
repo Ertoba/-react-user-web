@@ -5,16 +5,15 @@ import vm from "node:vm";
 import * as paymentState from "../src/helper-functions/keepzPaymentState.mjs";
 
 const source = fs.readFileSync(new URL("../src/hooks/useKeepzPayment.js", import.meta.url), "utf8")
-  .replace(/^import\s+[\s\S]*?;\n/gm, "")
+  .replace(/^import\s+[\s\S]*?;\r?\n/gm, "")
   .replace("export default function", "function");
 const url = "https://app.keepz.me/pay?fixture=local";
 
-function fixture(status, { savedOrder = false } = {}) {
+function fixture(status, { savedOrder = false, storage = new Map(), returnOrder, recovered, intentError } = {}) {
   let cursor = 0;
   let mounting = true;
   const slots = [];
   const effects = [];
-  const storage = new Map();
   const calls = [];
   const winStorage = {
     getItem: (key) => storage.get(key),
@@ -31,7 +30,11 @@ function fixture(status, { savedOrder = false } = {}) {
     getToken: () => null,
     getGuestId: () => "guest",
     useSelector: () => null,
-    useRouter: () => ({ query: {}, events: { on() {} } }),
+    useRouter: () => ({
+      pathname: returnOrder ? "/checkout" : "/home",
+      query: { keepz_order: returnOrder },
+      events: { on() {} },
+    }),
     useQueryClient: () => ({ invalidateQueries() {} }),
     useCallback: (fn) => fn,
     useEffect: (fn) => { if (mounting) effects.push(fn); },
@@ -47,9 +50,10 @@ function fixture(status, { savedOrder = false } = {}) {
       }];
     },
     keepzPaymentService: {
-      recover: async () => null,
+      recover: async () => recovered ?? null,
       intent: async ({ orderId }) => {
         calls.push(`intent:${orderId}`);
+        if (intentError) throw intentError;
         return { order_id: orderId, checkoutUrl: url };
       },
       status: async ({ orderId }) => {
@@ -65,7 +69,7 @@ function fixture(status, { savedOrder = false } = {}) {
   const hook = render();
   mounting = false;
   effects.forEach((effect) => effect());
-  return { hook, render, calls };
+  return { hook, render, calls, storage };
 }
 
 
@@ -103,11 +107,60 @@ test("unknown, paid and mismatched orders never redirect", async () => {
   }
 });
 
-test("returning to the same order stays recoverable and opt-in", async () => {
+test("home silently restores a recent order and offers manual resume", async () => {
   const f = fixture({ order_id: 901, state: "active" }, { savedOrder: true });
   await f.hook.refresh();
+  assert.equal(f.render().open, false);
+  assert.equal(f.render().hasPending, true);
+  f.hook.resume();
   assert.equal(f.render().open, true);
   assert.deepEqual(f.calls, ["status:901"]);
+});
+
+test("old hints retire without a status call or a new order", async () => {
+  for (const savedAt of [undefined, Date.now() - paymentState.KEEPZ_HINT_TTL_MS]) {
+    const storage = new Map([[paymentState.KEEPZ_PENDING_KEY,
+      JSON.stringify({ method: "keepz", orderId: "100058", savedAt })]]);
+    const f = fixture({}, { storage });
+    await f.hook.discover();
+    assert.equal(f.render().open, false);
+    assert.equal(f.render().hasPending, false);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test("server discovery does not reopen a dismissed home sheet", async () => {
+  const f = fixture({ order_id: 901, state: "unknown" }, { recovered: { order_id: 901 } });
+  await f.hook.discover();
+  await f.hook.refresh();
+  assert.equal(f.render().open, false);
+  assert.equal(f.render().hasPending, true);
+  assert.ok(f.calls.every((call) => call === "status:901"));
+});
+
+test("only a matching return opens, and X survives a reload without cancellation", async () => {
+  const status = { order_id: 901, state: "active" };
+  const f = fixture(status, { savedOrder: true, returnOrder: "901" });
+  await f.hook.refresh();
+  assert.equal(f.render().open, true);
+  f.hook.close();
+  const next = fixture(status, { storage: f.storage, returnOrder: "901" });
+  await next.hook.refresh();
+  assert.equal(next.render().open, false);
+  assert.equal(next.render().hasPending, true);
+  assert.deepEqual(next.calls, ["status:901"]);
+  assert.equal(fixture(status, { savedOrder: true, returnOrder: "902" }).render().open, false);
+});
+
+test("a local split rejection keeps retry distinct from an ambiguous initialization", async () => {
+  for (const order_id of [901, 902]) {
+    const f = fixture(null, { intentError: { response: { status: 422,
+      data: { order_id, state: "not_started", reason: "split_unavailable" } } } });
+    await f.hook.openForOrder(901, 5);
+    assert.equal(f.render().open, true);
+    assert.equal(f.render().state, order_id === 901 ? "ready" : "unknown");
+    assert.deepEqual(f.calls, ["intent:901"]);
+  }
 });
 
 test("failed initialization opens recovery, never another attempt", async () => {

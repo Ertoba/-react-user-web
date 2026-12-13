@@ -1,6 +1,9 @@
 // Browser state is a recovery hint, never an authority for payment or stock.
 export const KEEPZ_PENDING_KEY = "mili.keepz.pending.v1";
 export const KEEPZ_CHECKOUT_KEY = "mili.keepz.checkout.v1";
+// Match the server's recoverable-order window. Expiry only retires a browser
+// hint. It does not release inventory or rotate the checkout idempotency key.
+export const KEEPZ_HINT_TTL_MS = 24 * 60 * 60 * 1000;
 export const KEEPZ_EMBED_ENABLED = false;
 export const keepzPollDelay = (attempt) =>
   Math.min(1500 * 2 ** Math.max(0, Math.min(4, Number(attempt) || 0)), 15000);
@@ -51,11 +54,18 @@ export const canRetryKeepz = (state, details) =>
 export const isKeepzTerminal = (state) =>
   ["paid", "canceled", "expired", "review"].includes(state);
 
-export function readPendingKeepz(storage) {
+export function readPendingKeepz(storage, now = Date.now()) {
   try {
     const value = JSON.parse(storage?.getItem(KEEPZ_PENDING_KEY) || "null");
     if (!validOrderId(value?.orderId) || value?.method !== "keepz") return null;
+    if (!Number.isSafeInteger(value.savedAt) || value.savedAt > now ||
+        now - value.savedAt >= KEEPZ_HINT_TTL_MS) {
+      storage.removeItem(KEEPZ_PENDING_KEY);
+      return null;
+    }
     return {
+      savedAt: value.savedAt,
+      dismissed: value.dismissed === true,
       orderId: String(value.orderId),
       method: "keepz",
       moduleId: String(value.moduleId ?? ""),
@@ -66,9 +76,11 @@ export function readPendingKeepz(storage) {
   }
 }
 
-export function savePendingKeepz(storage, value) {
+export function savePendingKeepz(storage, value, now = Date.now()) {
   if (!validOrderId(value?.orderId)) throw new Error("Invalid order reference");
   const hint = {
+    savedAt: now,
+    dismissed: false,
     orderId: String(value.orderId),
     method: "keepz",
     moduleId: String(value.moduleId ?? ""),
@@ -76,6 +88,12 @@ export function savePendingKeepz(storage, value) {
   };
   storage?.setItem(KEEPZ_PENDING_KEY, JSON.stringify(hint));
   return hint;
+}
+
+export function setKeepzDismissed(storage, orderId, dismissed) {
+  const hint = readPendingKeepz(storage);
+  if (!hint || hint.orderId !== orderId || hint.dismissed === dismissed) return;
+  storage.setItem(KEEPZ_PENDING_KEY, JSON.stringify({ ...hint, dismissed }));
 }
 
 export function clearPendingKeepz(storage) {

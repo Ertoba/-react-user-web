@@ -109,7 +109,9 @@ export default function KeepzPaymentBottomSheet({ payment }) {
           role="status"
           aria-live="polite"
         >
-          {t(payment.error || LABELS[payment.state] || LABELS.unknown)}
+          {t(payment.error || (payment.state === "ready" && payment.details?.provider_error === "split_unavailable"
+            ? "Online payment is unavailable for this store."
+            : LABELS[payment.state] || LABELS.unknown))}
         </Alert>
         {payment.busy && (
           <Stack direction="row" spacing={1} alignItems="center">

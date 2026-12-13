@@ -2826,6 +2826,7 @@ export const english = {
   "Your unpaid order is saved. Continue payment instead of placing it again.": "Your unpaid order is saved. Continue payment instead of placing it again.",
   "View cart": "View cart",
   "Payment amount": "Payment amount",
+  "Online payment is unavailable for this store.": "Online payment is unavailable for this store.",
   "Payment requires sign in again.": "Payment requires sign in again.",
   "Unable to load results. Please try again.": "Unable to load results. Please try again.",
   "Refund Requested": "Refund Requested",

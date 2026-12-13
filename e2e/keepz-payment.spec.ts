@@ -10,6 +10,12 @@ const fixture = async (request, data?, action = "state") => {
   return response.json();
 };
 const runtimeErrors = new WeakMap();
+const resume = async (page) => {
+  const button = page.getByRole("button", { name: /Continue payment.*901/ });
+  await expect(button).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close payment window" })).toHaveCount(0);
+  await button.click();
+};
 
 // Run ONLY against the local QA fixture build (never an actual production
 // customer/order). Every payment endpoint and hosted navigation is mocked.
@@ -58,13 +64,14 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
             JSON.stringify({ lat: 41.7151, lng: 44.8271 })
           );
         }
-        if (pending)
+        if (pending && !localStorage.getItem("mili.keepz.pending.v1"))
           localStorage.setItem(
             "mili.keepz.pending.v1",
             JSON.stringify({
               orderId: "901",
               moduleId: "1",
               method: "keepz",
+              savedAt: Date.now(),
               ownerMode: "guest",
             })
           );
@@ -108,6 +115,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     request,
   }) => {
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await resume(page);
     await expect(
       page.getByRole("button", { name: "Close payment window" })
     ).toBeVisible();
@@ -118,7 +126,8 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
         Boolean(localStorage.getItem("mili.keepz.pending.v1"))
       )
     ).toBe(true);
-    await page.getByRole("button", { name: /Continue payment.*901/ }).click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await resume(page);
     await page.getByRole("button", { name: "Cancel unpaid order" }).click();
     await page.getByRole("button", { name: "Keep order", exact: true }).click();
     expect((await fixture(request)).counts.cancel).toBe(0);
@@ -140,11 +149,13 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
     await page.goto("/home?module=grocery&status=success", {
       waitUntil: "domcontentloaded",
     });
+    await resume(page);
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
     expect((await fixture(request)).counts.orderPlace).toBe(0);
     await page.reload({ waitUntil: "domcontentloaded" });
+    await resume(page);
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
@@ -173,6 +184,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       },
     });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await resume(page);
     await page
       .getByRole("button", { name: "Continue securely with Keepz" })
       .click();
@@ -195,6 +207,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       status: { order_id: 901, state: "unknown", payment_status: "unpaid" },
     });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await resume(page);
     await expect(
       page.getByText(
         "Payment status is unavailable. Check again before retrying.",
@@ -300,6 +313,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
   }) => {
     await fixture(request, { delayIntent: true });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await resume(page);
     await page
       .getByRole("button", { name: "Continue securely with Keepz" })
       .click();
@@ -336,6 +350,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       window.dispatchEvent(new Event("focus"));
       window.dispatchEvent(new Event("focus"));
     });
+    await resume(page);
     await expect(
       page.getByText("Payment pending", { exact: true })
     ).toBeVisible();
@@ -359,6 +374,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       status: { order_id: 901, state: "unknown", payment_status: "unpaid" },
     });
     await page.goto("/home?module=grocery", { waitUntil: "domcontentloaded" });
+    await resume(page);
     await expect(
       page.getByText(
         "Payment status is unavailable. Check again before retrying.",
@@ -366,6 +382,7 @@ test.describe("WEB-023 / WEB-024 fixture lifecycle", () => {
       )
     ).toBeVisible();
     await page.reload({ waitUntil: "domcontentloaded" });
+    await resume(page);
     await expect(
       page.getByText(
         "Payment status is unavailable. Check again before retrying.",

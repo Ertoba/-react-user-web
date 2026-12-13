@@ -13,6 +13,7 @@ import {
   canRetryKeepz,
   readPendingKeepz,
   savePendingKeepz,
+  setKeepzDismissed,
 } from "helper-functions/keepzPaymentState.mjs";
 
 export default function useKeepzPayment() {
@@ -97,7 +98,15 @@ export default function useKeepzPayment() {
             return null;
           return result;
         } catch (failure) {
-          if (mounted.current && !abort.signal.aborted) {
+          if (mounted.current && !abort.signal.aborted && current.current === target) {
+            const data = failure?.response?.data;
+            if (failure?.response?.status === 422 &&
+                String(data?.order_id) === target.orderId &&
+                data?.state === "not_started" && data.reason === "split_unavailable") {
+              setState("ready");
+              setDetails({ provider_error: "split_unavailable" });
+              return null;
+            }
             const authFailure = [401, 403].includes(failure?.response?.status);
             setError(
               authFailure
@@ -197,6 +206,11 @@ export default function useKeepzPayment() {
         const intent = await keepzPaymentService.intent(target, signal);
         if (signal.aborted || !mounted.current || current.current !== target) return;
         setDetails(intent);
+        try {
+          setKeepzDismissed(window.localStorage, target.orderId, false);
+        } catch {
+          /* storage unavailable */
+        }
         window.location.assign(intent.checkoutUrl);
       }),
     [acceptStatus, run]
@@ -236,7 +250,7 @@ export default function useKeepzPayment() {
     [acceptStatus, run]
   );
 
-  const close = useCallback(() => {
+  const hide = useCallback(() => {
     // Abort only the browser request, never the server order/attempt. A delayed
     // intent response must not navigate away after the user has closed the UI.
     startingOrder.current = null;
@@ -244,6 +258,17 @@ export default function useKeepzPayment() {
     setOpeningOrder(false);
     setOpen(false);
   }, []);
+
+  const close = useCallback(() => {
+    if (current.current) {
+      try {
+        setKeepzDismissed(window.localStorage, current.current.orderId, true);
+      } catch {
+        /* storage unavailable */
+      }
+    }
+    hide();
+  }, [hide]);
 
   // Read-only discovery also runs after sign-in/focus when no browser hint
   // exists. It never prepares an attempt or creates a replacement order.
@@ -292,7 +317,6 @@ export default function useKeepzPayment() {
         setHint(recoveredHint);
         setState("unknown");
         setDetails(null);
-        setOpen(true);
         polls.current = 0;
         refresh();
         return recoveredHint;
@@ -316,7 +340,6 @@ export default function useKeepzPayment() {
     if (saved) {
       current.current = saved;
       setHint(saved);
-      setOpen(true);
       refresh();
     } else discover();
     return () => {
@@ -357,7 +380,7 @@ export default function useKeepzPayment() {
       // resolves the existing order through its own authenticated status call.
       else reconcile();
     };
-    const closeOnly = close;
+    const closeOnly = hide;
     window.addEventListener("focus", reconcile);
     window.addEventListener("online", reconcile);
     document.addEventListener("visibilitychange", reconcile);
@@ -372,18 +395,22 @@ export default function useKeepzPayment() {
       window.removeEventListener("popstate", closeOnly);
       router.events.off("routeChangeStart", closeOnly);
     };
-  }, [refresh, router.events, close, discover]);
+  }, [refresh, router.events, hide, discover]);
 
+  // Background recovery only enables the Continue button. A matching
+  // hosted return can open the sheet unless the customer already closed it.
   useEffect(() => {
     if (
-      router.query.keepz_order &&
+      router.pathname === "/checkout" &&
+      typeof router.query.keepz_order === "string" &&
       !startingOrder.current &&
-      String(router.query.keepz_order) === current.current?.orderId
+      !current.current?.dismissed &&
+      router.query.keepz_order === current.current?.orderId
     ) {
       setOpen(true);
       refresh();
     }
-  }, [router.query.keepz_order, refresh]);
+  }, [router.pathname, router.query.keepz_order, hint?.orderId, refresh]);
 
   useEffect(() => {
     if (!hint || !open || isKeepzTerminal(state) || state === "failed") return;

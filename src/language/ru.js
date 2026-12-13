@@ -2099,6 +2099,7 @@ export const russian = {
   "Your unpaid order is saved. Continue payment instead of placing it again.": "Неоплаченный заказ сохранён. Продолжите оплату вместо оформления нового заказа.",
   "View cart": "Посмотреть корзину",
   "Payment amount": "Сумма оплаты",
+  "Online payment is unavailable for this store.": "Онлайн-оплата в этом магазине временно недоступна.",
   "Payment requires sign in again.": "Для оплаты войдите в аккаунт снова.",
   "Unable to load results. Please try again.": "Не удалось загрузить результаты. Повторите попытку.",
   "Picked Up": "Передан курьеру",

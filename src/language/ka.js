@@ -2294,6 +2294,7 @@ export const georgian = {
   "Your unpaid order is saved. Continue payment instead of placing it again.": "გადაუხდელი შეკვეთა შენახულია. ახალი შეკვეთის ნაცვლად გააგრძელეთ მისი გადახდა.",
   "View cart": "კალათის ნახვა",
   "Payment amount": "გადასახდელი თანხა",
+  "Online payment is unavailable for this store.": "ამ მაღაზიაში ონლაინ გადახდა დროებით მიუწვდომელია.",
   "Payment requires sign in again.": "გადახდისთვის ხელახლა გაიარეთ ავტორიზაცია.",
   "Unable to load results. Please try again.": "შედეგების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.",
   "Picked Up": "კურიერმა აიღო",

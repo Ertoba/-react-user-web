@@ -6,6 +6,7 @@ import ts from "typescript";
 import {
   KEEPZ_EMBED_ENABLED,
   KEEPZ_PENDING_KEY,
+  KEEPZ_HINT_TTL_MS,
   KEEPZ_CHECKOUT_KEY,
   keepzPollDelay,
   normalizeKeepzState,
@@ -13,6 +14,7 @@ import {
   isKeepzTerminal,
   readPendingKeepz,
   savePendingKeepz,
+  setKeepzDismissed,
   clearPendingKeepz,
   getCheckoutIdempotencyKey,
   trustedKeepzCheckoutUrl,
@@ -111,7 +113,7 @@ test("canonical pending, retry and special statuses remain distinct", () => {
 
 test("pending storage is strictly a nonsensitive recovery hint", () => {
   const local = storage();
-  savePendingKeepz(local, {
+  const saved = savePendingKeepz(local, {
     orderId: 901,
     moduleId: 5,
     ownerMode: "guest",
@@ -121,6 +123,8 @@ test("pending storage is strictly a nonsensitive recovery hint", () => {
     amount: 88,
   });
   assert.deepEqual(JSON.parse(local.getItem(KEEPZ_PENDING_KEY)), {
+    savedAt: saved.savedAt,
+    dismissed: false,
     orderId: "901",
     moduleId: "5",
     ownerMode: "guest",
@@ -130,6 +134,19 @@ test("pending storage is strictly a nonsensitive recovery hint", () => {
   assert.throws(() => savePendingKeepz(local, { orderId: "//evil.example" }));
   local.setItem(KEEPZ_PENDING_KEY, "bad JSON");
   assert.equal(readPendingKeepz(local), null);
+});
+
+test("dismissal is scoped to one order and does not extend its age or rotate checkout keys", () => {
+  const local = storage();
+  const hint = savePendingKeepz(local, { orderId: 901 });
+  local.setItem(KEEPZ_CHECKOUT_KEY, "unchanged");
+  setKeepzDismissed(local, "902", true);
+  assert.equal(readPendingKeepz(local).dismissed, false);
+  setKeepzDismissed(local, "901", true);
+  assert.equal(readPendingKeepz(local).dismissed, true);
+  assert.equal(readPendingKeepz(local).savedAt, hint.savedAt);
+  assert.equal(readPendingKeepz(local, hint.savedAt + KEEPZ_HINT_TTL_MS), null);
+  assert.equal(local.getItem(KEEPZ_CHECKOUT_KEY), "unchanged");
 });
 
 test("idempotency key is stable for repeated checkout and cleared only with explicit completion", () => {
