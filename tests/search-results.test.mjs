@@ -44,7 +44,9 @@ test("search page forwards sort_by into the server-backed query", () => {
   const hook = readSource("src/api-manage/hooks/react-query/search/useGetSearchPageData.js");
   assert.match(page, /sort_by:\s*getSearchSortParam\(currentTab, sortBy, newSort\)/);
   assert.match(hook, /sort_by,\s*min_price:/);
-  assert.match(page, /previousSortRef\.current\s*=\s*\{ sortBy, newSort \}/);
+  assert.match(page, /previousSortRef\.current\s*=\s*\{\s*sortBy,\s*newSort,\s*minMax\s*\}/);
+  assert.match(page, /\.\.\.getSearchPriceBounds\(minMax, currentTab\)/);
+  assert.match(hook, /min_price:\s*price_min,\s*max_price:\s*price_max/);
   assert.match(page, /serachRefetch\(\)/);
   assert.match(readSource("src/sort/HighToLow.js"), /name: t\("Default"\), value: "default"/);
   assert.match(readSource("src/components/home/search/MobileSideDrawer.js"), /<NewSortBy[^>]*newSort=\{newSort\}/);
