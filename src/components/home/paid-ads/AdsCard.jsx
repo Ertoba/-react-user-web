@@ -115,6 +115,13 @@ const AdsCard = (props) => {
     hasReviewCount &&
     Number(item?.reviews_comments_count) > 0;
   const shouldShowRatingReview = showRating || showReviewCount;
+  const storeBannerFrame = {
+    height: { xs: "auto", sm: "200px" },
+    aspectRatio: { xs: "2 / 1", sm: "auto" },
+  };
+  const bannerSkeletonFrame = !item || item.add_type === "store_promotion"
+    ? storeBannerFrame
+    : { height: "200px" };
 
   return (
     <Box sx={{
@@ -134,7 +141,7 @@ const AdsCard = (props) => {
             borderRadius: "10px",
           }}
         >
-          <Skeleton variant="rounded" width="100%" height={200} />
+          <Skeleton variant="rounded" width="100%" sx={bannerSkeletonFrame} />
         </Stack>
       ) : (
         <>
@@ -198,8 +205,14 @@ const AdsCard = (props) => {
                   }
                   src={item?.cover_image_full_url}
                   width="100%"
-                  height="200px"
-                  objectFit="cover"
+                  sx={{
+                    ...storeBannerFrame,
+                    "& img": {
+                      position: { xs: "absolute", sm: "static" },
+                      inset: 0,
+                      objectFit: { xs: "contain", sm: "cover" },
+                    },
+                  }}
                   borderRadius="10px"
                   bg="#ddd"
                 />
