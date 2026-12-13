@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Slider, Stack, styled } from "@mui/material";
 import { useSelector } from "react-redux";
 import { useIsMount } from "../first-render-useeffect-controller/useIsMount";
+import { formatSearchPrice, SEARCH_PRICE_RANGE_MAX } from "../home/search/searchPriceRange.mjs";
 
 const StyledSlider = styled(Slider)(({ theme }) => ({
   "& .MuiSlider-rail": {
@@ -24,6 +25,7 @@ const CustomSlider = ({
   priceFilterRange,
   store,
   rentalPriceFilterRange,
+  showSearchCurrency = false,
 }) => {
   const { filterData } = useSelector((state) => state.searchFilterStore);
   const [value, setValue] = useState(
@@ -55,12 +57,12 @@ const CustomSlider = ({
   }, [rentalPriceFilterRange]);
 
   const min = Number(rentalPriceFilterRange?.[0] ?? 0);
-  const max = Number(rentalPriceFilterRange?.[1] ?? 20000);
+  const max = Number(rentalPriceFilterRange?.[1] ?? SEARCH_PRICE_RANGE_MAX);
 
   return (
     <Stack
       direction="row"
-      sx={{ mb: 1 }}
+      sx={{ mb: showSearchCurrency ? 3 : 1 }}
       alignItems="center"
       spacing={1}
       px=".7rem"
@@ -70,12 +72,14 @@ const CustomSlider = ({
         onChange={handleChange}
         onChangeCommitted={handleChangeCommitted}
         valueLabelDisplay="auto"
+        valueLabelFormat={showSearchCurrency ? formatSearchPrice : undefined}
+        getAriaValueText={showSearchCurrency ? formatSearchPrice : undefined}
 
         min={min}
         max={max}
         marks={[
-          { value: min },
-          { value: max },
+          { value: min, label: showSearchCurrency ? formatSearchPrice(min) : undefined },
+          { value: max, label: showSearchCurrency ? formatSearchPrice(max) : undefined },
         ]}
         disableSwap
       />

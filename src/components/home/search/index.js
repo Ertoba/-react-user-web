@@ -25,6 +25,7 @@ import {
 } from "redux/slices/categoryIds";
 import { isBeerModule } from "helper-functions/moduleTerminology";
 import { getSearchSortParam } from "./getSearchSortParam";
+import { getSearchPriceBounds, SEARCH_PRICE_RANGE_MAX } from "./searchPriceRange.mjs";
 
 const SearchResult = (props) => {
   const {
@@ -53,7 +54,7 @@ const SearchResult = (props) => {
   const [offset, setOffset] = useState(0);
   const [openSideDrawer, setOpenSideDrawer] = useState(false);
   const [filterValue, setFilterValue] = useState([]);
-  const [minMax, setMinMax] = useState([0, 20000000]);
+  const [minMax, setMinMax] = useState([0, SEARCH_PRICE_RANGE_MAX]);
   const [type, setType] = useState("all");
   const [category_id, setCategoryId] = useState(id);
   const [sortBy, setSortBy] = useState("");
@@ -236,6 +237,7 @@ const SearchResult = (props) => {
     filterValue,
     rating_count,
     minMax,
+    ...getSearchPriceBounds(minMax, currentTab),
     sort_by: getSearchSortParam(currentTab, sortBy, newSort),
     module: getCurrentModuleType(),
   };
@@ -251,14 +253,14 @@ const SearchResult = (props) => {
   } = useGetSearchPageData(pageParams, handleSuccess);
   // Search queries are disabled until the scroll sentinel triggers them.
   // A sort selection must refetch even when that sentinel is offscreen.
-  const previousSortRef = useRef({ sortBy, newSort });
+  const previousSortRef = useRef({ sortBy, newSort, minMax });
   useEffect(() => {
     const previous = previousSortRef.current;
-    if (previous.sortBy === sortBy && previous.newSort === newSort) return;
-    previousSortRef.current = { sortBy, newSort };
+    if (previous.sortBy === sortBy && previous.newSort === newSort && previous.minMax === minMax) return;
+    previousSortRef.current = { sortBy, newSort, minMax };
     setIsEmpty(false);
     serachRefetch();
-  }, [sortBy, newSort, serachRefetch]);
+  }, [sortBy, newSort, minMax, serachRefetch]);
 
   // Update items container height when data changes
   useEffect(() => {
@@ -270,7 +272,6 @@ const SearchResult = (props) => {
 
   const prevSelectedCategoriesIds = useRef(pageParams.selectedCategoriesIds);
   const prevBrands = useRef(pageParams.selectedBrands);
-  const prvMinmax = useRef(pageParams.minMax);
   const prvRating = useRef(pageParams.rating_count);
 
   useEffect(() => {
@@ -287,14 +288,11 @@ const SearchResult = (props) => {
     const selectedBrandsChanged =
       prevBrands.current !== pageParams.selectedBrands;
     prevSelectedCategoriesIds.current = pageParams.selectedCategoriesIds;
-    const selectedMinMaxChanged = prvRating.current !== pageParams.minMax;
-    prvMinmax.current = pageParams.minMax;
 
     const selectedRating = prvRating.current !== pageParams.rating_count;
-    prvMinmax.current = pageParams.rating_count;
+    prvRating.current = pageParams.rating_count;
     if (
       (!hasData && selectedCategoriesChanged && isEmpty) ||
-      (!hasData && selectedMinMaxChanged && isEmpty) ||
       (!hasData && selectedRating && isEmpty) ||
       (!hasData && selectedBrandsChanged && isEmpty)
     ) {
@@ -306,7 +304,6 @@ const SearchResult = (props) => {
     pageParams.selectedBrands,
     serachRefetch,
     filterData,
-    pageParams?.minMax,
     rating_count,
     selectedBrands,
   ]);

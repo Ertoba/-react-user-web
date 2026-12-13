@@ -278,6 +278,7 @@ const Filter = (props) => {
 												handleChangePrice={handleMinMax}
 												minMax={minMax}
 												priceFilterRange={minMax}
+												showSearchCurrency
 											/>
 										</CustomStackFullWidth>
 									</Grid>

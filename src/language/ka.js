@@ -688,6 +688,7 @@ export const georgian = {
   "Microphone Access Required": "საჭიროა მიკროფონზე წვდომა",
   "Microphone access has been denied. To use voice search, please enable microphone permissions in your browser settings.": "მიკროფონზე წვდომა უარყოფილია. ხმოვანი ძებნისთვის ჩართეთ მიკროფონის ნებართვა ბრაუზერის პარამეტრებში.",
   "Min": "წთ",
+  "Min_price": "მინ",
   "Min Delivery Time": "მინ. მიწოდების დრო",
   "Min Pickup Time": "აღების მინიმალური დრო",
   "Min Spent": "მინ. ხარჯი",

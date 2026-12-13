@@ -13,7 +13,6 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
 import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
 import { ModuleTypes } from "helper-functions/moduleTypes";
 
@@ -147,7 +146,7 @@ const RowDivider = () => (
   <Box sx={{ height: "1px", backgroundColor: "divider" }} />
 );
 
-const PrefixInput = ({ prefix, value, onChange, theme }) => (
+const PrefixInput = ({ prefix, suffix, value, onChange, theme }) => (
   <Stack
     direction="row"
     alignItems="center"
@@ -185,6 +184,10 @@ const PrefixInput = ({ prefix, value, onChange, theme }) => (
     <Box
       component="input"
       type="number"
+      inputMode="decimal"
+      step="0.01"
+      min={0}
+      aria-label={prefix}
       value={value}
       onChange={onChange}
       sx={{
@@ -203,11 +206,16 @@ const PrefixInput = ({ prefix, value, onChange, theme }) => (
         },
       }}
     />
+    <Typography aria-hidden="true" sx={{ fontSize: "13px", color: "neutral.450", paddingInlineEnd: "10px", flexShrink: 0 }}>
+      {suffix}
+    </Typography>
   </Stack>
 );
 
 const CATEGORIES_INITIAL_SHOW = 5;
 const PRICE_RANGE_MAX = 10000;
+const SEARCH_PRICE_CURRENCY = "₾";
+const formatSearchPrice = (amount) => `${amount.toLocaleString()} ${SEARCH_PRICE_CURRENCY}`;
 
 const CategoriesSection = ({
   categories,
@@ -335,7 +343,6 @@ const FilterContent = ({
   showCategories,
   showType,
   showPriceRange,
-  currencySymbol,
   categories,
   selectedCount,
   handleReset,
@@ -522,11 +529,12 @@ const FilterContent = ({
         {showPriceRange && (
           <Box sx={{ px: "20px", py: "20px" }}>
             <SectionLabel>
-              {t("Price Range")} ({currencySymbol})
+              {t("Price Range")} ({SEARCH_PRICE_CURRENCY})
             </SectionLabel>
             <Stack direction="row" gap="10px" alignItems="center">
               <PrefixInput
-                prefix={t("Min")}
+                prefix={t("Min", { context: "price" })}
+                suffix={SEARCH_PRICE_CURRENCY}
                 value={priceMin}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -550,6 +558,7 @@ const FilterContent = ({
               </Typography>
               <PrefixInput
                 prefix={t("Max")}
+                suffix={SEARCH_PRICE_CURRENCY}
                 value={priceMax}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -579,6 +588,9 @@ const FilterContent = ({
                   setPriceMin(String(newVal[0]));
                   setPriceMax(String(newVal[1]));
                 }}
+                valueLabelDisplay="auto"
+                valueLabelFormat={formatSearchPrice}
+                getAriaValueText={formatSearchPrice}
                 disableSwap
                 sx={{
                   color: "neutral.1050",
@@ -613,7 +625,7 @@ const FilterContent = ({
                     lineHeight: 1.3,
                   }}
                 >
-                  {currencySymbol}0
+                  {formatSearchPrice(0)}
                 </Typography>
                 <Typography
                   sx={{
@@ -622,8 +634,7 @@ const FilterContent = ({
                     lineHeight: 1.3,
                   }}
                 >
-                  {currencySymbol}
-                  {PRICE_RANGE_MAX.toLocaleString()}
+                  {formatSearchPrice(PRICE_RANGE_MAX)}
                 </Typography>
               </Stack>
             </Box>
@@ -818,8 +829,6 @@ const FoodSearchFilterDrawer = ({
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const { configData } = useSelector((state) => state.configData);
-  const currencySymbol = configData?.currency_symbol || "$";
 
   const currentModule = getCurrentModuleType();
   // Type filter is only meaningful for the food module — Halal / Veg /
@@ -921,7 +930,6 @@ const FoodSearchFilterDrawer = ({
     showCategories,
     showType,
     showPriceRange,
-    currencySymbol,
     categories,
     selectedCount,
     handleReset,
