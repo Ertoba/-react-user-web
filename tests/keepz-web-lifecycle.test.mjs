@@ -9,6 +9,7 @@ import {
   KEEPZ_CHECKOUT_KEY,
   keepzPollDelay,
   normalizeKeepzState,
+  canRetryKeepz,
   isKeepzTerminal,
   readPendingKeepz,
   savePendingKeepz,
@@ -33,6 +34,16 @@ const storage = () => {
 
 test("embedded payment remains disabled until PSP approval and browser acceptance", () =>
   assert.equal(KEEPZ_EMBED_ENABLED, false));
+
+test("only a verified unstarted interrupted checkout may offer retry while pending", () => {
+  const interrupted = { provider_error: "creation_interrupted", provider_status: "initial" };
+  assert.equal(canRetryKeepz("pending", interrupted), true);
+  assert.equal(canRetryKeepz("pending", { ...interrupted, provider_status: "processing" }), false);
+  assert.equal(canRetryKeepz("pending", { provider_status: "initial" }), false);
+  assert.equal(canRetryKeepz("unknown", interrupted), false);
+  assert.equal(canRetryKeepz("review", interrupted), false);
+  assert.equal(canRetryKeepz("ready"), true);
+});
 
 test("payment polling backs off and remains bounded", () => {
   assert.deepEqual(

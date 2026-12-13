@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/router";
 import { getToken } from "helper-functions/getToken";
+import { canRetryKeepz } from "helper-functions/keepzPaymentState.mjs";
 
 const LABELS = {
   unknown: "Payment status is unavailable. Check again before retrying.",
@@ -123,7 +124,7 @@ export default function KeepzPaymentBottomSheet({ payment }) {
             <Typography variant="body2">
               {t("Closing this window does not cancel your order.")}
             </Typography>
-            {["ready", "failed"].includes(payment.state) ? (
+            {canRetryKeepz(payment.state, payment.details) ? (
               <Button
                 variant="contained"
                 disabled={payment.busy}

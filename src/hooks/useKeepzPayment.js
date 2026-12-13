@@ -10,6 +10,7 @@ import {
   isKeepzTerminal,
   keepzPollDelay,
   normalizeKeepzState,
+  canRetryKeepz,
   readPendingKeepz,
   savePendingKeepz,
 } from "helper-functions/keepzPaymentState.mjs";
@@ -191,8 +192,10 @@ export default function useKeepzPayment() {
         const status = await keepzPaymentService.status(target, signal);
         acceptStatus(status, target);
         const canonical = normalizeKeepzState(status);
-        if (isKeepzTerminal(canonical) || canonical === "failed") return;
+        if (signal.aborted || !mounted.current || current.current !== target ||
+          isKeepzTerminal(canonical) || canRetryKeepz(canonical, status) || canonical !== "pending") return;
         const intent = await keepzPaymentService.intent(target, signal);
+        if (signal.aborted || !mounted.current || current.current !== target) return;
         setDetails(intent);
         window.location.assign(intent.checkoutUrl);
       }),

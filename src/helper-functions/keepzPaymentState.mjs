@@ -41,6 +41,13 @@ export function normalizeKeepzState(payload = {}) {
   return "unknown";
 }
 
+export const canRetryKeepz = (state, details) =>
+  state === "ready" ||
+  state === "failed" ||
+  (state === "pending" &&
+    details?.provider_error === "creation_interrupted" &&
+    details?.provider_status === "initial");
+
 export const isKeepzTerminal = (state) =>
   ["paid", "canceled", "expired", "review"].includes(state);
 
