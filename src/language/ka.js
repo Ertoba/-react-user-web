@@ -136,7 +136,7 @@ export const georgian = {
   "Are you sure to change the language?": "დარწმუნებული ხარ, რომ ენის შეცვლა გსურს?",
   "Are you sure want to reset": "დარწმუნებული ხარ, რომ გსურს გასუფთავება?",
   "Are you sure want to reset ?": "დარწმუნებული ხარ, რომ გსურს გასუფთავება?",
-  "Are you sure you want to  delete this item?": "დარწმუნებული ხარ, რომ გსურს ამ ნივთის წაშლა?",
+  "Are you sure you want to  delete this item?": "დარწმუნებული ხართ, რომ გსურთ ამ ელემენტის წაშლა?",
   "Are you sure you want to  logout?": "დარწმუნებული ხარ, რომ გსურს გამოსვლა?",
   "Are you sure you want to cancel the booking?": "დარწმუნებული ხარ, რომ გსურს ჯავშნის გაუქმება?",
   "Are you sure you want to cancel this order?": "დარწმუნებული ხარ, რომ გსურს ამ შეკვეთის გაუქმება?",
