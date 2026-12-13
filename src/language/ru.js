@@ -1,4 +1,5 @@
 export const russian = {
+  "View Items": "Смотреть товары",
   " ": " ",
   "%": "%",
   "% OFF": "% OFF",

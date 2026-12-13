@@ -1,4 +1,5 @@
 export const arabic = {
+  "View Items": "عرض المنتجات",
   "Addresses": "العناوين",
   "Settings": "الإعدادات",
   "Inbox": "صندوق الوارد",

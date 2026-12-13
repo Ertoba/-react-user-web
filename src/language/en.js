@@ -1,4 +1,5 @@
 export const english = {
+  "View Items": "View Items",
   " ": " ",
   " Add New +": " Add New +",
   " Add new address": " Add new address",

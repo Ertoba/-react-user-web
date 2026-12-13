@@ -1,4 +1,5 @@
 export const georgian = {
+  "View Items": "იხილეთ ნივთები",
   " ": " ",
   " Add New +": " ახლის დამატება +",
   " Add new address": " ახალი მისამართის დამატება",

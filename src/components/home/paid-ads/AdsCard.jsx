@@ -5,7 +5,7 @@ import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlin
 import StarIcon from "@mui/icons-material/Star";
 import {
   alpha,
-  IconButton, Skeleton,
+  Button, IconButton, Skeleton,
   Tooltip,
   Typography,
   useTheme,
@@ -17,7 +17,7 @@ import { useAddStoreToWishlist } from "api-manage/hooks/react-query/wish-list/us
 import { useWishListStoreDelete } from "api-manage/hooks/react-query/wish-list/useWishListStoreDelete";
 import CustomImageContainer from "components/CustomImageContainer";
 import VideoPlayerWithCenteredControl from "components/home/paid-ads/VideoPlayerWithCenteredControl";
-import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
+import { getModule } from "helper-functions/getLanguage";
 import { t } from "i18next";
 import { useRouter } from "next/router";
 import toast from "react-hot-toast";
@@ -34,6 +34,7 @@ const AdsCard = (props) => {
   } = props;
   const router = useRouter();
   const theme = useTheme();
+  const isElectronicsModule = String(getModule()?.slug ?? "").trim().toLowerCase() === "teqnika";
   const dispatch = useDispatch();
   const [playing, setPlaying] = useState(false);
   const { wishLists } = useSelector((state) => state.wishList);
@@ -391,23 +392,34 @@ const AdsCard = (props) => {
                 </Typography>
               )}
 
-              <IconButton
-                onClick={(e) => handleClick(e)}
-                padding="10px"
-                sx={{
-                  borderRadius: "10px",
-                  border: `1.5px solid ${theme.palette.primary.main}`,
-                  transition: "all 0.3s ease",
-                  "&:hover": {
-                    backgroundColor: theme.palette.primary.main,
-                    "& svg": {
-                      color: "#fff",
+              {isElectronicsModule ? (
+                <Button
+                  onClick={handleClick}
+                  variant="contained"
+                  size="small"
+                  sx={{ alignSelf: "center", flexShrink: 0, whiteSpace: "nowrap", textTransform: "none" }}
+                >
+                  {t("View Items")}
+                </Button>
+              ) : (
+                <IconButton
+                  onClick={(e) => handleClick(e)}
+                  padding="10px"
+                  sx={{
+                    borderRadius: "10px",
+                    border: `1.5px solid ${theme.palette.primary.main}`,
+                    transition: "all 0.3s ease",
+                    "&:hover": {
+                      backgroundColor: theme.palette.primary.main,
+                      "& svg": {
+                        color: "#fff",
+                      }
                     }
-                  }
-                }}
-              >
-                <ArrowForwardSharpIcon color="primary" />
-              </IconButton>
+                  }}
+                >
+                  <ArrowForwardSharpIcon color="primary" />
+                </IconButton>
+              )}
             </Stack>
           </>
         )}

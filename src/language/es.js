@@ -1,4 +1,5 @@
 export const spain = {
+  "View Items": "Ver artículos",
   "If product is not available": "إذا كان المنتج غير متوفر",
   Category: " فئة ",
   out_of_limits: "خارج الحدود",
