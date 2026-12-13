@@ -633,6 +633,7 @@ const OtherModulePayment = (props) => {
                       setIsCheckedOffline={setIsCheckedOffline}
                       paidBy={paidBy}
                       type={item?.gateway}
+                      showCardNetworkMarks={item?.gateway === "keepz"}
                       imageUrl={configData?.base_urls?.gateway_image_url}
                       digitalPaymentMethodActive={
                         configData?.digital_payment_info?.digital_payment

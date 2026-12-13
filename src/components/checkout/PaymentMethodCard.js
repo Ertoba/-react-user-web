@@ -6,7 +6,7 @@ import {
   useTheme,
 } from "@mui/material";
 import FormControl from "@mui/material/FormControl";
-import { Stack } from "@mui/system";
+import { Box, Stack } from "@mui/system";
 import Radio from "@mui/material/Radio";
 import RadioGroup from "@mui/material/RadioGroup";
 import { useDispatch } from "react-redux";
@@ -30,6 +30,7 @@ const PaymentMethodCard = (props) => {
     setPaymentMethodImage,
     storage,
     configData,
+    showCardNetworkMarks = false,
   } = props;
   const theme = useTheme();
   const dispatch = useDispatch();
@@ -53,7 +54,16 @@ const PaymentMethodCard = (props) => {
         py={{ xs: "10px", sm: "10px", md: "0px" }}
 
       >
-        {parcel === "true" ? (
+        {showCardNetworkMarks ? (
+          <Box
+            component="img"
+            src="/static/payment-card-networks.svg"
+            alt="Visa / Mastercard"
+            width={90}
+            height={40}
+            sx={{ display: "block", flexShrink: 0, objectFit: "contain" }}
+          />
+        ) : parcel === "true" ? (
           <CustomImageContainer
             src={digitalPaymentMethodActive ? image : image.src}
             width="20px"
@@ -92,7 +102,13 @@ const PaymentMethodCard = (props) => {
           onChange={handleChange}
         >
           <FormControlLabel
-            sx={{flexGrow:1,marginInlineStart:{xs:"0px",md:"-11px"}}}
+            labelPlacement={showCardNetworkMarks ? "start" : "end"}
+            sx={showCardNetworkMarks ? {
+              width: "100%",
+              m: 0,
+              justifyContent: "space-between",
+              "& .MuiFormControlLabel-label": { flex: 1, minWidth: 0 },
+            } : { flexGrow: 1, marginInlineStart: { xs: "0px", md: "-11px" } }}
             value={type}
             control={
               <Radio
