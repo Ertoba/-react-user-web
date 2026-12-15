@@ -9,7 +9,7 @@ const source = fs.readFileSync(new URL("../src/hooks/useKeepzPayment.js", import
   .replace("export default function", "function");
 const url = "https://app.keepz.me/pay?fixture=local";
 
-function fixture(status, { savedOrder = false, storage = new Map(), returnOrder, recovered, intentError } = {}) {
+function fixture(status, { savedOrder = false, storage = new Map(), returnOrder, recovered, intentError, choices = null } = {}) {
   let cursor = 0;
   let mounting = true;
   const slots = [];
@@ -27,7 +27,7 @@ function fixture(status, { savedOrder = false, storage = new Map(), returnOrder,
     URLSearchParams,
     window: { localStorage: winStorage, addEventListener() {}, setTimeout() {}, location: { assign: (url) => calls.push(`navigate:${url}`) } },
     document: { addEventListener() {} },
-    getToken: () => null,
+    getToken: () => choices ? "fixture-user-token" : null,
     getGuestId: () => "guest",
     useSelector: () => null,
     useRouter: () => ({
@@ -51,9 +51,14 @@ function fixture(status, { savedOrder = false, storage = new Map(), returnOrder,
     },
     keepzPaymentService: {
       recover: async () => recovered ?? null,
-      intent: async ({ orderId }) => {
+      savedCards: async () => choices,
+      intent: async ({ orderId }, _signal, choice) => {
         calls.push(`intent:${orderId}`);
         if (intentError) throw intentError;
+        if (choice?.saved_card_id) {
+          calls.push(JSON.stringify(choice));
+          return { order_id: orderId, state: "pending" };
+        }
         return { order_id: orderId, checkoutUrl: url };
       },
       status: async ({ orderId }) => {
@@ -78,6 +83,19 @@ test("fresh pending order redirects once without opening the sheet", async () =>
   await Promise.all([f.hook.openForOrder(901, 5), f.hook.openForOrder(901, 5)]);
   assert.equal(f.render().open, false);
   assert.deepEqual(f.calls, ["intent:901", "status:901", `navigate:${url}`]);
+});
+
+test("saved cards wait for an explicit purchase at the displayed total", async () => {
+  const f = fixture(null, { choices: { amount: 25.5, currency: "GEL", cards: [{ id: "fixture-card" }] } });
+  await f.hook.openForOrder(901, 5);
+  assert.equal(f.render().open, true);
+  assert.equal(f.render().cardChoices.cards[0].id, "fixture-card");
+  assert.deepEqual(f.calls, []);
+  await f.render().payFromCardChoices({ id: "fixture-card" });
+  assert.deepEqual(f.calls, ["intent:901", JSON.stringify({
+    saved_card_id: "fixture-card", expected_amount: 25.5, expected_currency: "GEL",
+  })]);
+  assert.equal(f.render().state, "pending");
 });
 
 test("pending status gates navigation and hidden progress", async () => {

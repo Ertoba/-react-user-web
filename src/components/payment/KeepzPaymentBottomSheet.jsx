@@ -42,6 +42,7 @@ export default function KeepzPaymentBottomSheet({ payment }) {
     if (!payment.open) setConfirmCancel(false);
   }, [payment.open]);
   const paid = payment.state === "paid";
+  const choices = payment.cardChoices;
   const ended = ["paid", "canceled", "expired", "review"].includes(
     payment.state
   );
@@ -109,7 +110,7 @@ export default function KeepzPaymentBottomSheet({ payment }) {
           role="status"
           aria-live="polite"
         >
-          {t(payment.error || (payment.state === "ready" && payment.details?.provider_error === "split_unavailable"
+          {t(payment.error || (choices ? "Choose how to pay" : payment.state === "ready" && payment.details?.provider_error === "split_unavailable"
             ? "Online payment is unavailable for this store."
             : LABELS[payment.state] || LABELS.unknown))}
         </Alert>
@@ -121,7 +122,30 @@ export default function KeepzPaymentBottomSheet({ payment }) {
             </Typography>
           </Stack>
         )}
-        {!ended && (
+        {choices && !ended && (
+          <Stack spacing={1}>
+            {choices.cards.map((card) => (
+              <Stack direction="row" spacing={1} key={card.id} alignItems="center">
+                <Button variant="outlined" disabled={payment.busy}
+                  sx={{ flex: 1, justifyContent: "flex-start" }}
+                  onClick={() => payment.payFromCardChoices(card)}>
+                  {t("Pay with saved card")} · {card.brand || ""} •••• {card.last_four}
+                </Button>
+                <Button color="error" disabled={payment.busy}
+                  onClick={() => payment.forgetCard(card.id)}>
+                  {t("Remove card")}
+                </Button>
+              </Stack>
+            ))}
+            <Button variant="contained" disabled={payment.busy} onClick={() => payment.payFromCardChoices()}>
+              {t("Continue securely with Keepz")}
+            </Button>
+            <Button variant="outlined" disabled={payment.busy} onClick={() => payment.payFromCardChoices({ save: true })}>
+              {t("Pay with a new card and save it")}
+            </Button>
+          </Stack>
+        )}
+        {!choices && !ended && (
           <>
             <Typography variant="body2">
               {t("Closing this window does not cancel your order.")}

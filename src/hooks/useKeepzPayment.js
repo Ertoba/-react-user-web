@@ -32,6 +32,7 @@ export default function useKeepzPayment() {
   const [openingOrder, setOpeningOrder] = useState(false);
   const [state, setState] = useState("unknown");
   const [details, setDetails] = useState(null);
+  const [cardChoices, setCardChoices] = useState(null);
   const [verifiedStatus, setVerifiedStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -162,6 +163,7 @@ export default function useKeepzPayment() {
       startingOrder.current = saved;
       setHint(saved);
       setDetails(null);
+      setCardChoices(null);
       setVerifiedStatus(null);
       setState("unknown");
       setOpen(false);
@@ -169,6 +171,15 @@ export default function useKeepzPayment() {
       polls.current = 0;
       let redirected = false;
       return run(async (target, signal) => {
+        const accountToken = getToken();
+        const choices = await keepzPaymentService.savedCards(target, signal).catch(() => null);
+        if (signal.aborted || !mounted.current || current.current !== target || getToken() !== accountToken)
+          return null;
+        if (choices) {
+          setCardChoices({ ...choices, orderId: target.orderId });
+          setDetails({ amount: choices.amount, currency: choices.currency });
+          return null;
+        }
         const intent = await keepzPaymentService.intent(target, signal);
         if (signal.aborted || !mounted.current || current.current !== target)
           return null;
@@ -197,6 +208,36 @@ export default function useKeepzPayment() {
     },
     [acceptStatus, run]
   );
+
+  const payFromCardChoices = useCallback((selection) => run(async (target, signal) => {
+    if (!cardChoices || cardChoices.orderId !== target.orderId || !getToken()) return;
+    const choice = selection?.id
+      ? { saved_card_id: selection.id, expected_amount: cardChoices.amount, expected_currency: cardChoices.currency }
+      : selection?.save ? { save_card: true } : undefined;
+    setCardChoices(null);
+    const intent = await keepzPaymentService.intent(target, signal, choice);
+    if (signal.aborted || !mounted.current || current.current !== target) return;
+    if (!intent.checkoutUrl) {
+      acceptStatus(intent, target);
+      return;
+    }
+    const status = await keepzPaymentService.status(target, signal);
+    if (signal.aborted || !mounted.current || current.current !== target) return;
+    setDetails(intent);
+    acceptStatus(status, target);
+    if (String(status.order_id) === target.orderId && normalizeKeepzState(status) === "pending") {
+      window.location.assign(intent.checkoutUrl);
+    }
+  }), [acceptStatus, cardChoices, run]);
+
+  const forgetCard = useCallback((id) => run(async (target, signal) => {
+    await keepzPaymentService.forgetCard(id, signal);
+    if (!signal.aborted && mounted.current && current.current === target) {
+      setCardChoices(previous => previous && ({
+        ...previous, cards: previous.cards.filter(card => card.id !== id),
+      }));
+    }
+  }), [run]);
 
   const continueHosted = useCallback(
     () =>
@@ -269,6 +310,7 @@ export default function useKeepzPayment() {
     startingOrder.current = null;
     controller.current?.abort();
     setOpeningOrder(false);
+    setCardChoices(null);
     setOpen(false);
   }, []);
 
@@ -330,6 +372,7 @@ export default function useKeepzPayment() {
         setHint(recoveredHint);
         setState("unknown");
         setDetails(null);
+        setCardChoices(null);
         setVerifiedStatus(null);
         polls.current = 0;
         refresh();
@@ -342,6 +385,10 @@ export default function useKeepzPayment() {
     discovery.current = entry;
     return entry.promise;
   }, [refresh]);
+
+  useEffect(() => {
+    setCardChoices(null);
+  }, [publicUserId]);
 
   useEffect(() => {
     mounted.current = true;
@@ -380,12 +427,14 @@ export default function useKeepzPayment() {
     };
     const storage = (event) => {
       if (["token", "guest_id", "module"].includes(event.key)) {
+        if (event.key === "token") setCardChoices(null);
         reconcile();
         return;
       }
       if (event.key !== "mili.keepz.pending.v1") return;
       const saved = readPendingKeepz(window.localStorage);
       if (saved) {
+        if (saved.orderId !== current.current?.orderId) setCardChoices(null);
         current.current = saved;
         setHint(saved);
         reconcile();
@@ -440,7 +489,7 @@ export default function useKeepzPayment() {
   }, [router.pathname, router.query.keepz_order, open, busy, error, verifiedStatus, retry]);
 
   useEffect(() => {
-    if (!hint || !open || isKeepzTerminal(state) || state === "failed") return;
+    if (!hint || !open || cardChoices || isKeepzTerminal(state) || state === "failed") return;
     let disposed = false;
     let timer;
     const tick = async () => {
@@ -457,7 +506,7 @@ export default function useKeepzPayment() {
       disposed = true;
       window.clearTimeout(timer);
     };
-  }, [hint, open, state, refresh]);
+  }, [hint, open, cardChoices, state, refresh]);
 
   return {
     hint,
@@ -465,6 +514,9 @@ export default function useKeepzPayment() {
     openingOrder,
     state,
     details,
+    cardChoices,
+    payFromCardChoices,
+    forgetCard,
     busy,
     error,
     refresh,
