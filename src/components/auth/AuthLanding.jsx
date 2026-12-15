@@ -236,7 +236,7 @@ const AuthLanding = ({
             </Stack>
 
             {/* Sign Up prompt */}
-            {hasPassword && <Stack
+            {loginOptions.registration && <Stack
               direction="row"
               alignItems="center"
               justifyContent="center"

@@ -91,6 +91,17 @@ test("stale signup requests are redirected to SMS while verified profile complet
   assert.equal(resolveCustomerAuthModal("sign-up", otpOnly), "sign-in");
   assert.equal(resolveCustomerAuthModal("sign-up", getCustomerLoginOptions()), "sign-in");
   assert.equal(resolveCustomerAuthModal("user_info", otpOnly), "user_info");
-  assert.equal(resolveCustomerAuthModal("sign-up", {password: true}), "sign-up");
+  assert.equal(resolveCustomerAuthModal("sign-up", {registration: true}), "sign-up");
   assert.ok(render({centralize_login: {manual_login_status: 1}}).includes("Sign Up"));
+});
+
+test("explicit admin form toggle overrides manual login in either direction", () => {
+  const off = {centralize_login: {manual_login_status: 1, otp_login_status: 1, web_registration_form_status: 0}};
+  assert.ok(!render(off).includes("Sign Up"));
+  assert.equal(resolveCustomerAuthModal("sign-up", getCustomerLoginOptions(off)), "sign-in");
+  const on = {centralize_login: {manual_login_status: 0, otp_login_status: 1, web_registration_form_status: "1"}};
+  const options = getCustomerLoginOptions(on);
+  assert.ok(render(on).includes("Sign Up"));
+  assert.equal(resolveCustomerLoginView("landing", options), "landing");
+  assert.equal(resolveCustomerAuthModal("sign-up", options), "sign-up");
 });

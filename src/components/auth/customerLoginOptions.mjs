@@ -12,13 +12,14 @@ export function getCustomerLoginOptions(config) {
 
   return {
     password: enabled(flags?.manual_login_status),
+    registration: enabled(flags?.web_registration_form_status ?? flags?.manual_login_status),
     otp: enabled(flags?.otp_login_status),
     social,
   };
 }
 
 export function resolveCustomerLoginView(requestedView, options) {
-  if (options.otp && !options.password && !options.social) return "otp";
+  if (options.otp && !options.password && !options.social && !options.registration) return "otp";
   if (requestedView === "password") {
     return options.password ? "password" : options.otp ? "otp" : "landing";
   }
@@ -26,9 +27,9 @@ export function resolveCustomerLoginView(requestedView, options) {
   return "landing";
 }
 
-// The legacy registration form is part of manual (password) authentication.
+// The web form follows its own flag; older API responses fall back to Manual Login.
 export function resolveCustomerAuthModal(requestedModal, options) {
-  return requestedModal === "sign-up" && !options.password
+  return requestedModal === "sign-up" && !options.registration
     ? "sign-in"
     : requestedModal;
 }

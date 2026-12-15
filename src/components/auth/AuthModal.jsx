@@ -66,7 +66,7 @@ const AuthModal = ({
   const loginOptions = getCustomerLoginOptions(configData);
   const loginView = resolveCustomerLoginView(internalView, loginOptions);
   const activeModal = resolveCustomerAuthModal(modalFor, loginOptions);
-  const otpOnly = loginOptions.otp && !loginOptions.password && !loginOptions.social;
+  const otpOnly = loginOptions.otp && !loginOptions.password && !loginOptions.social && !loginOptions.registration;
   const [userInfo, setUserInfo] = useState(null);
   const theme = useTheme();
   const { userInfo: fbUserInfo, jwtToken: fbJwtToken } = useSelector(
@@ -245,7 +245,7 @@ const AuthModal = ({
             sendOTP={sendOTP}
             modalFor={activeModal}
             hideBackButton={otpOnly}
-            allowManualRegistration={loginOptions.password}
+            allowManualRegistration={loginOptions.registration}
             forceStatus={loginView === "otp" ? "otp" : "manual"}
             onBack={() => setInternalView("landing")}
           />
