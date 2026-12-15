@@ -11,6 +11,8 @@ import {
   keepzPollDelay,
   normalizeKeepzState,
   canRetryKeepz,
+  canReopenDeclinedKeepz,
+  claimKeepzReturnReopen,
   isKeepzTerminal,
   readPendingKeepz,
   savePendingKeepz,
@@ -363,4 +365,22 @@ test("wrong order or untrusted checkout origins fail closed", async () => {
       /untrusted_payment_link/
     );
   }
+});
+
+
+test("declined hosted return opens only for the matching verified unpaid order", () => {
+  const hint = {orderId: "901", dismissed: false};
+  const failed = {state: "ready", order_id: 901, payment_status: "unpaid", provider_status: "FAILED"};
+  assert.equal(canReopenDeclinedKeepz("901", hint, failed), true);
+  assert.equal(canReopenDeclinedKeepz("902", hint, failed), false);
+  assert.equal(canReopenDeclinedKeepz("901", {...hint, dismissed: true}, failed), false);
+  for (const state of ["unknown", "review", "processing", "canceled", "expired"]) {
+    assert.equal(canReopenDeclinedKeepz("901", hint, {...failed, state}), false);
+  }
+  assert.equal(canReopenDeclinedKeepz("901", hint, {...failed, payment_status: "paid"}), false);
+  assert.equal(canReopenDeclinedKeepz("901", hint, {...failed, provider_status: null}), false);
+  const session = storage();
+  assert.equal(claimKeepzReturnReopen(session, "901"), true);
+  assert.equal(claimKeepzReturnReopen(session, "901"), false);
+  assert.equal(claimKeepzReturnReopen(null, "901"), false);
 });

@@ -11,6 +11,8 @@ import {
   keepzPollDelay,
   normalizeKeepzState,
   canRetryKeepz,
+  canReopenDeclinedKeepz,
+  claimKeepzReturnReopen,
   readPendingKeepz,
   savePendingKeepz,
   setKeepzDismissed,
@@ -30,6 +32,7 @@ export default function useKeepzPayment() {
   const [openingOrder, setOpeningOrder] = useState(false);
   const [state, setState] = useState("unknown");
   const [details, setDetails] = useState(null);
+  const [verifiedStatus, setVerifiedStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const current = useRef(null);
@@ -64,6 +67,7 @@ export default function useKeepzPayment() {
         return;
       }
       const nextState = normalizeKeepzState(payload);
+      setVerifiedStatus(payload);
       setState(nextState);
       setDetails((previous) => ({ ...previous, ...payload }));
       if (["paid", "canceled", "expired"].includes(nextState)) {
@@ -158,6 +162,7 @@ export default function useKeepzPayment() {
       startingOrder.current = saved;
       setHint(saved);
       setDetails(null);
+      setVerifiedStatus(null);
       setState("unknown");
       setOpen(false);
       setOpeningOrder(true);
@@ -225,12 +230,20 @@ export default function useKeepzPayment() {
           signal
         );
         acceptStatus(response, target);
-        if (response?.state !== "ready") return;
+        if (response?.state !== "ready" ||
+            String(response?.order_id) !== target.orderId ||
+            signal.aborted || !mounted.current || current.current !== target) return;
         const intent = await keepzPaymentService.intent(target, signal);
+        if (signal.aborted || !mounted.current || current.current !== target) return;
         setDetails(intent);
         setState("pending");
         polls.current = 0;
-        // Explicit second CTA keeps top-level navigation user-controlled.
+        try {
+          setKeepzDismissed(window.localStorage, target.orderId, false);
+        } catch {
+          /* storage unavailable */
+        }
+        window.location.replace(intent.checkoutUrl);
       }),
     [acceptStatus, run]
   );
@@ -317,6 +330,7 @@ export default function useKeepzPayment() {
         setHint(recoveredHint);
         setState("unknown");
         setDetails(null);
+        setVerifiedStatus(null);
         polls.current = 0;
         refresh();
         return recoveredHint;
@@ -411,6 +425,19 @@ export default function useKeepzPayment() {
       refresh();
     }
   }, [router.pathname, router.query.keepz_order, hint?.orderId, refresh]);
+
+  useEffect(() => {
+    const orderId = router.query.keepz_order;
+    if (router.pathname !== "/checkout" || !open || busy || error ||
+        !canReopenDeclinedKeepz(orderId, current.current, verifiedStatus)) return;
+    // The provider may return here again after another decline. Only the first
+    // verified return per order in this browser tab is reopened automatically.
+    try {
+      if (claimKeepzReturnReopen(window.sessionStorage, orderId)) retry();
+    } catch {
+      /* Leave the one-click retry available when browser storage is blocked. */
+    }
+  }, [router.pathname, router.query.keepz_order, open, busy, error, verifiedStatus, retry]);
 
   useEffect(() => {
     if (!hint || !open || isKeepzTerminal(state) || state === "failed") return;

@@ -51,6 +51,30 @@ export const canRetryKeepz = (state, details) =>
     details?.provider_error === "creation_interrupted" &&
     details?.provider_status === "initial");
 
+// Only a server-confirmed failure on this exact hosted return may auto-reopen.
+export function canReopenDeclinedKeepz(returnOrder, hint, payload = {}) {
+  return typeof returnOrder === "string" &&
+    validOrderId(returnOrder) && hint?.orderId === returnOrder &&
+    !hint.dismissed && String(payload?.order_id ?? "") === returnOrder &&
+    String(payload?.payment_status ?? "").toLowerCase() === "unpaid" &&
+    String(payload?.provider_status ?? "").toLowerCase() === "failed" &&
+    ["ready", "failed", "terminal"].includes(String(payload?.state ?? "").toLowerCase()) &&
+    ["ready", "failed"].includes(normalizeKeepzState(payload));
+}
+
+// Fail closed without session storage to avoid redirect loops on reload.
+export function claimKeepzReturnReopen(storage, orderId) {
+  if (!storage || !validOrderId(orderId)) return false;
+  const key = `mili.keepz.return-reopened.v1:${orderId}`;
+  try {
+    if (storage.getItem(key)) return false;
+    storage.setItem(key, "1");
+    return storage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export const isKeepzTerminal = (state) =>
   ["paid", "canceled", "expired", "review"].includes(state);
 
