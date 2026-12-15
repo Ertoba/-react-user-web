@@ -58,6 +58,7 @@ export const georgian = {
   "Add Custom Note": "დაამატეთ სპეციალური შენიშვნა",
   "Add Cutlery": "დაამატეთ დანა-ჩანგალი",
   "Add Fund": "თანხის დამატება",
+  "Enter Amount": "შეიყვანე თანხა",
   "Add Fund to Wallet": "საფულეში თანხის დამატება",
   "Add Image": "სურათის დამატება",
   "Add More Delivery Instruction": "დაამატეთ მიწოდების ინსტრუქცია",
