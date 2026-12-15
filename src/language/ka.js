@@ -2226,6 +2226,7 @@ export const georgian = {
   "Grab The Offer Before End The Time.": "ისარგებლეთ შეთავაზებით ვადის ამოწურვამდე",
   "TRENDING NOW": "ტრენდული",
   "Trending Now": "ტრენდული",
+  "Trending Searches": "ტრენდული ძიებები",
   "Watch trending items and shop instantly": "ნახეთ პოპულარული პროდუქტები და შეიძინეთ მარტივად",
   "Trending Items": "პოპულარული პროდუქტები",
   "Favourite": "რჩეულები",
