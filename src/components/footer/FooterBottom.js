@@ -3,6 +3,7 @@ import { Box, Stack } from "@mui/system";
 import { t } from "i18next";
 import { useRouter } from "next/router";
 import CustomImageContainer from "../CustomImageContainer";
+import { miliLogoSrc } from "components/logo/brandAssets";
 import {
   Facebook,
   Instragram,
@@ -138,8 +139,8 @@ const FooterBottom = ({ configData }) => {
           {socialIcons}
           <Stack gap="12px" alignItems="center">
             <CustomImageContainer
-              src={configData?.logo_full_url}
-              alt={configData?.business_name}
+              src={miliLogoSrc}
+              alt={configData?.business_name || "მილი"}
               width="auto"
               height="16px"
               objectfit="contain"
