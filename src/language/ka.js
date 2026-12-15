@@ -213,6 +213,7 @@ export const georgian = {
   "Capacity": "ტევადობა",
   "Card Number": "ბარათის ნომერი",
   "Cart": "კალათა",
+  "All Cart": "ყველა კალათა",
   "Cart cleared successfully": "კალათა წარმატებით გასუფთავდა",
   "Cart is Empty": "თქვენი კალათა ცარიელია",
   "Cart item remove successfully": "პროდუქტი კალათიდან წარმატებით წაიშალა",
