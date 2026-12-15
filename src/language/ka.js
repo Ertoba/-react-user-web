@@ -2296,6 +2296,7 @@ export const georgian = {
   "The payment link is not trusted.": "გადახდის ბმული სანდო არ არის.",
   "Your unpaid order is saved. Continue payment instead of placing it again.": "გადაუხდელი შეკვეთა შენახულია. ახალი შეკვეთის ნაცვლად გააგრძელეთ მისი გადახდა.",
   "View cart": "კალათის ნახვა",
+  "View Cart": "კალათის ნახვა",
   "Payment amount": "გადასახდელი თანხა",
   "Online payment is unavailable for this store.": "ამ მაღაზიაში ონლაინ გადახდა დროებით მიუწვდომელია.",
   "Payment requires sign in again.": "გადახდისთვის ხელახლა გაიარეთ ავტორიზაცია.",
