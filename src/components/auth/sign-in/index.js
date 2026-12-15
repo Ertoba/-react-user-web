@@ -78,6 +78,8 @@ const SignIn = ({
   handleClose,
   forceStatus,
   onBack,
+  hideBackButton = false,
+  allowManualRegistration = true,
 }) => {
   const router = useRouter();
   const previousRouteName = router.query.from;
@@ -439,6 +441,7 @@ const onlyOtp =
   };
 
   const handleSignUp = () => {
+    if (!allowManualRegistration) return;
     setModalFor("sign-up");
   };
   useEffect(() => {
@@ -584,7 +587,7 @@ const onlyOtp =
               <SignInForm {...commonSignInFormProps} />
               {orSeparator}
               {otpOption}
-              {signUpFooter}
+              {allowManualRegistration && signUpFooter}
             </Stack>
           );
 
@@ -611,7 +614,7 @@ const onlyOtp =
             <CustomStackFullWidth gap="1rem">
               <SignInForm {...commonSignInFormProps} />
               {socialLoginSection}
-              {signUpFooter}
+              {allowManualRegistration && signUpFooter}
             </CustomStackFullWidth>
           );
 
@@ -624,7 +627,7 @@ const onlyOtp =
                 {otpOption}
               </Stack>
               <SocialLogins {...commonSocialLoginsProps} />
-              {signUpFooter}
+              {allowManualRegistration && signUpFooter}
             </CustomStackFullWidth>
           );
 
@@ -652,7 +655,7 @@ const onlyOtp =
             }}
           >
             {/* Back button — pinned to the top-left corner of the modal */}
-            <IconButton
+            {!hideBackButton && <IconButton
               onClick={onBack}
               size="small"
               sx={{
@@ -668,7 +671,7 @@ const onlyOtp =
                 className="fi fi-rr-arrow-small-left"
                 style={{ fontSize: "20px", lineHeight: 1, display: "flex" }}
               />
-            </IconButton>
+            </IconButton>}
 
             {/* Close button — pinned to the top-right corner of the modal */}
             <IconButton
@@ -746,7 +749,7 @@ const onlyOtp =
                     </Stack>
 
                     {/* Footer */}
-                    <Stack
+                    {allowManualRegistration && <Stack
                       direction="row"
                       alignItems="center"
                       justifyContent="center"
@@ -778,7 +781,7 @@ const onlyOtp =
                       >
                         {t("Sign Up")}
                       </Typography>
-                    </Stack>
+                    </Stack>}
                   </Stack>
                 </form>
               ) : (

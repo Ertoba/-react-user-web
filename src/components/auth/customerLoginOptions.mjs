@@ -18,9 +18,17 @@ export function getCustomerLoginOptions(config) {
 }
 
 export function resolveCustomerLoginView(requestedView, options) {
+  if (options.otp && !options.password && !options.social) return "otp";
   if (requestedView === "password") {
     return options.password ? "password" : options.otp ? "otp" : "landing";
   }
   if (requestedView === "otp" && options.otp) return "otp";
   return "landing";
+}
+
+// The legacy registration form is part of manual (password) authentication.
+export function resolveCustomerAuthModal(requestedModal, options) {
+  return requestedModal === "sign-up" && !options.password
+    ? "sign-in"
+    : requestedModal;
 }

@@ -236,7 +236,7 @@ const AuthLanding = ({
             </Stack>
 
             {/* Sign Up prompt */}
-            <Stack
+            {hasPassword && <Stack
               direction="row"
               alignItems="center"
               justifyContent="center"
@@ -271,7 +271,7 @@ const AuthLanding = ({
               >
                 {t("Sign Up")}
               </Typography>
-            </Stack>
+            </Stack>}
           </Stack>
         </Stack>
 

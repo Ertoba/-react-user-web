@@ -6,6 +6,7 @@ import ts from "typescript";
 import {
   getCustomerLoginOptions,
   resolveCustomerLoginView,
+  resolveCustomerAuthModal,
 } from "../src/components/auth/customerLoginOptions.mjs";
 
 const read = (name) =>
@@ -53,6 +54,7 @@ test("OTP-only admin configuration renders only the OTP login method", () => {
   assert.ok(view.includes("Login with OTP"));
   assert.ok(view.includes("Continue as Guest"));
   assert.ok(!view.includes("Login with Password"));
+  assert.ok(!view.includes("Sign Up"));
   assert.ok(!view.includes("Continue With"));
   assert.ok(!view.some((node) => node?.type === "SocialLogins"));
 });
@@ -77,9 +79,18 @@ test("unloaded config does not flash login choices or force a password form", ()
 test("an old password view request cannot override newer OTP-only flags", () => {
   const options = getCustomerLoginOptions({ centralize_login: { manual_login_status: 0, otp_login_status: 1 } });
   assert.equal(resolveCustomerLoginView("password", options), "otp");
-  assert.equal(resolveCustomerLoginView("landing", options), "landing");
+  assert.equal(resolveCustomerLoginView("landing", options), "otp");
   const modal = read("AuthModal.jsx");
   assert.match(modal, /resolveCustomerLoginView\(internalView, loginOptions\)/);
   assert.match(modal, /forceStatus=\{loginView === "otp" \? "otp" : "manual"\}/);
   assert.match(modal, /if \(loginView === "landing"\)/);
+});
+
+test("stale signup requests are redirected to SMS while verified profile completion still works", () => {
+  const otpOnly = getCustomerLoginOptions({ centralize_login: { otp_login_status: 1 } });
+  assert.equal(resolveCustomerAuthModal("sign-up", otpOnly), "sign-in");
+  assert.equal(resolveCustomerAuthModal("sign-up", getCustomerLoginOptions()), "sign-in");
+  assert.equal(resolveCustomerAuthModal("user_info", otpOnly), "user_info");
+  assert.equal(resolveCustomerAuthModal("sign-up", {password: true}), "sign-up");
+  assert.ok(render({centralize_login: {manual_login_status: 1}}).includes("Sign Up"));
 });
