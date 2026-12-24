@@ -72,23 +72,11 @@ class CustomDocument extends Document {
             src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js"
             async
           />
-          <meta name="theme-color" content="#039D55" />
-          <link
-            rel="icon"
-            type="image/svg+xml"
-            href="/static/mili-mark-20261013.svg?v=20261013"
-          />
-          <link
-            rel="shortcut icon"
-            href="/static/mili-mark-20261013.svg?v=20261013"
-          />
-          <link
-            rel="apple-touch-icon"
-            sizes="180x180"
-            href="/apple-touch-icon.png?v=20261013"
-          />
-
-          <link rel="manifest" href="/site.webmanifest?v=20261013" />
+          <meta name="theme-color" content="#004D38" />
+          <link rel="icon" type="image/svg+xml" href="/static/mili-mark-28c.svg" />
+          <link rel="shortcut icon" href="/favicon.ico?v=28c" />
+          <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-28c.png" />
+          <link rel="manifest" href="/site.webmanifest?v=28c" />
 
           {/* ✅ Analytics scripts */}
           {analyticsConfig.google_tag_manager && (

@@ -3,6 +3,7 @@ import Head from "next/head";
 import {
   miliAppleTouchIconSrc,
   miliFaviconSrc,
+  miliFavicon16Src,
 } from "components/logo/brandAssets";
 
 const DynamicFavicon = () => {
@@ -27,7 +28,7 @@ const DynamicFavicon = () => {
         rel="icon"
         type="image/png"
         sizes="16x16"
-        href={faviconHref}
+        href={miliFavicon16Src}
       />
     </Head>
   );
